@@ -216,9 +216,26 @@ window.DATOS={"clientes":{"1173":"Puente Montajes SRL","157":"Santín Claudio Gu
 
 </script>
 <script>
-(() => {
+(async () => {
   "use strict";
-  const data = window.DATOS;
+  let data = window.DATOS;
+  let copiaLocal = false;
+  try {
+    const response = await fetch("https://zcqwusooqgctnhzhwodt.supabase.co/rest/v1/retarifados_resumen?id=eq.1&select=datos", {
+      headers: {apikey: "sb_publishable_NTxgaSXVmEQxqKgPgsQcDw_NyJtCS9E"},
+      cache: "no-store",
+      credentials: "omit",
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw new Error();
+    const [row] = await response.json();
+    const latest = row?.datos;
+    if (!latest?.dias?.[latest.hasta] || !latest.clientes || !Array.isArray(latest.repeticiones) ||
+        latest.desde !== data.desde || latest.hasta < data.hasta) throw new Error();
+    data = latest;
+  } catch {
+    copiaLocal = true;
+  }
   const $ = id => document.getElementById(id);
   const num = new Intl.NumberFormat("es-AR", {useGrouping:"always", maximumFractionDigits:0});
   const decimal = new Intl.NumberFormat("es-AR", {useGrouping:"always", minimumFractionDigits:2, maximumFractionDigits:2});
@@ -255,7 +272,7 @@ window.DATOS={"clientes":{"1173":"Puente Montajes SRL","157":"Santín Claudio Gu
       render();
     });
   }
-  label("cutoff","Datos al " + full(data.hasta));
+  label("cutoff", (copiaLocal ? "Copia al " : "Datos al ") + full(data.hasta));
   function setPressed(id,p) {$(id).setAttribute("aria-pressed",String(p));}
   function clientList() {
     const box=$("clients"), keyword=normal($("client-search").value);

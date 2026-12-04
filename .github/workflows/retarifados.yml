@@ -1,0 +1,25 @@
+name: Cierre diario de envíos retarifados
+on:
+  schedule:
+    - cron: '17 7 * * *' # 04:17 en Buenos Aires
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cierre-envios-retarifados
+  cancel-in-progress: false
+jobs:
+  cierre:
+    runs-on: ubuntu-latest
+    timeout-minutes: 165
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Consultar las fuentes y publicar el cierre
+        env:
+          ACTIVITY_USER: ${{ secrets.ACTIVITY_USER }}
+          ACTIVITY_PASS: ${{ secrets.ACTIVITY_PASS }}
+          METABASE_API_KEY: ${{ secrets.METABASE_API_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: python3 retarifados/cierre.py
