@@ -241,5 +241,15 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (ValueError, HTTPError, URLError, KeyError, TimeoutError) as exc:
+    except HTTPError as exc:
+        operaciones = {
+            ACTIVITY + "v1/auth/login": "Activity (inicio de sesión)",
+            ACTIVITY + "activity/filter": "Activity (consulta del log)",
+            METABASE: "Metabase (consulta de datos)",
+            **{SUPABASE + "retarifados_" + nombre: "Supabase (" + nombre + ")"
+               for nombre in ("estado", "cargar", "publicar")},
+        }
+        operacion = operaciones.get(exc.geturl(), "servicio externo")
+        sys.exit(f"Cierre interrumpido: {operacion} respondió HTTP {exc.code}")
+    except (ValueError, URLError, KeyError, TimeoutError) as exc:
         sys.exit("Cierre interrumpido: " + str(exc))
