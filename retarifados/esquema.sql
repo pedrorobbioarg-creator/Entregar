@@ -39,7 +39,7 @@ declare ultimo date;
 begin
  perform pg_advisory_xact_lock(730031);
  select max(dia) into ultimo from retarifados.cierres;
- if p_dia is null or p_dia<date '2026-11-01' or p_dia>coalesce(ultimo+1,date '2026-11-01')
+ if p_dia is null or p_dia<date '2026-10-01' or p_dia>coalesce(ultimo+1,date '2026-10-01')
  or p_dia >= (now() at time zone 'America/Argentina/Buenos_Aires')::date then raise exception 'Fecha fuera del cierre permitido'; end if;
  if not (p_datos ?& array['clientes','envios','eventos','ingresos','total'])
  or jsonb_typeof(p_datos->'total') is distinct from 'number'
@@ -73,7 +73,7 @@ begin
 end $$;
 
 create function public.retarifados_publicar() returns date language plpgsql security invoker set search_path='' as $$
-declare inicio constant date := date '2026-11-01'; fin date; informe jsonb;
+declare inicio constant date := date '2026-10-01'; fin date; informe jsonb;
 begin
  perform pg_advisory_xact_lock(730031);
  select max(dia) into strict fin from retarifados.cierres;
