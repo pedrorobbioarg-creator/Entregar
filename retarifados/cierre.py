@@ -161,6 +161,33 @@ def buscar(tabla, columnas, valores):
     return filas
 
 
+def tarifas_ingresadas(filtro, ingresos):
+    # La paginación por ID mantiene el mismo orden aunque haya códigos alfanuméricos.
+    campos = [1249, 1256, 1255, 1268]
+    tarifas = []
+    por_cliente = Counter()
+    codigos = set()
+    ultimo = 0
+    while True:
+        pagina = mb(133, {"fields": list(map(campo, campos)),
+                         "filter": ["and", filtro, [">", campo(1249), ultimo]],
+                         "order-by": [["asc", campo(1249)]], "limit": 500}, campos)
+        if not pagina:
+            break
+        for identificador, codigo, cliente, precio in pagina:
+            if identificador <= ultimo or codigo in codigos or precio is None:
+                raise ValueError("Ingresos duplicados, desordenados o sin tarifa en Metabase")
+            ultimo = identificador
+            codigos.add(codigo)
+            por_cliente[int(cliente)] += 1
+            tarifas.append([str(codigo), int(cliente), unidades(precio, 100)])
+        if len(pagina) < 500:
+            break
+    if por_cliente != Counter({int(cliente): int(n) for cliente, n in ingresos}):
+        raise ValueError("Las tarifas por cliente no concilian con los ingresos")
+    return tarifas
+
+
 def preparar(dia, eventos, pendientes):
     codigos = {r[1] for r in eventos}
     envios = buscar(133,[1256,1255,1252],codigos.union(pendientes))
@@ -185,7 +212,8 @@ def preparar(dia, eventos, pendientes):
     nombres = buscar(155,[1437,1445],clientes)
     if {int(cid) for cid,_ in nombres} != clientes or any(not nombre for _,nombre in nombres):
         raise ValueError("Faltan nombres de clientes en Metabase")
-    return {"clientes":nombres,"envios":envios,"eventos":eventos,"ingresos":ingresos,"total":total}
+    return {"clientes":nombres,"envios":envios,"eventos":eventos,"ingresos":ingresos,
+            "total":total,"tarifas":tarifas_ingresadas(filtro, ingresos)}
 
 
 def main():

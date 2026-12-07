@@ -18,6 +18,6 @@ El lector del sitio solo accede a la tabla pública `retarifados_resumen`. El de
 
 1. La tarea relee el último día cargado para recuperar registros diferidos y procesa los días pendientes hasta ayer inclusive.
 2. Para cada movimiento contrasta el precio anterior y nuevo y guarda el código, la hora argentina y los pesos. Cuenta cada ajuste, incluso cuando un envío aparece varias veces.
-3. Metabase proporciona la fecha de depósito, el cliente y el denominador. El total por cliente debe conciliar con los códigos distintos ingresados ese día.
+3. Metabase proporciona la fecha de depósito, el cliente, el volumen y la tarifa de cada envío ingresado. La facturación general cuenta cada código una vez por ingreso. Para los envíos con ajustes utiliza el precio anterior al primero y el nuevo del último. El resto conserva la tarifa de Metabase en ambos totales. El total por cliente debe conciliar con los códigos distintos ingresados ese día.
 4. Cada día se guarda en una transacción. Las repeticiones reemplazan el día completo y se frena la carga si faltan movimientos previamente registrados. El resumen público se actualiza al finalizar los días pendientes. Al abrir el tablero se ve la fecha efectiva del último cierre.
 5. Si falla una corrida, revisar el primer error en Actions y volver a lanzarla. El tablero sigue mostrando el último cierre publicado. La próxima corrida recupera cualquier día pendiente.
