@@ -250,6 +250,24 @@ if __name__ == "__main__":
                for nombre in ("estado", "cargar", "publicar")},
         }
         operacion = operaciones.get(exc.geturl(), "servicio externo")
-        sys.exit(f"Cierre interrumpido: {operacion} respondió HTTP {exc.code}")
+        contexto = ""
+        if exc.geturl() == METABASE and exc.code in (401, 403):
+            # Registrar solo la categoría del error; la respuesta puede contener datos privados.
+            cuerpo = exc.read(8192).lower()
+            if exc.headers.get("cf-mitigated") == "challenge":
+                contexto = " (verificación de Cloudflare)"
+            elif b"cloudfront" in cuerpo:
+                contexto = " (página de denegación de CloudFront)"
+            elif b"cloudflare" in cuerpo:
+                contexto = " (página de denegación de Cloudflare)"
+            elif exc.headers.get_content_type() == "text/html":
+                contexto = " (página HTML de acceso denegado)"
+            elif b"api key" in cuerpo or b"api-key" in cuerpo:
+                contexto = " (la respuesta menciona la clave de API)"
+            elif b"permission" in cuerpo or b"permis" in cuerpo:
+                contexto = " (la respuesta indica falta de permisos)"
+            else:
+                contexto = " (sin detalle adicional identificable)"
+        sys.exit(f"Cierre interrumpido: {operacion} respondió HTTP {exc.code}{contexto}")
     except (ValueError, URLError, KeyError, TimeoutError) as exc:
         sys.exit("Cierre interrumpido: " + str(exc))
