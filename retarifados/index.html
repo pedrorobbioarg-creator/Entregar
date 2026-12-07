@@ -15,10 +15,26 @@
 .day-panel{margin-top:16px}
 .client-table-scroll{max-height:min(45vh,22rem);overflow:auto}
 .client-table-scroll table{table-layout:fixed;font-size:14px;white-space:normal}
-.client-table-scroll th:last-child{width:35%;text-align:right}
+.client-table-scroll thead th:first-child{width:37%}
+.client-table-scroll thead th:nth-child(2){width:17%}
+.client-table-scroll td[data-label]{white-space:nowrap}
 .client-table-scroll td:first-child{overflow-wrap:anywhere}
 .client-table-scroll td:last-child:not(:first-child){font-weight:650;font-variant-numeric:tabular-nums}
-.client-total{display:flex;justify-content:space-between;align-items:center;padding:10px 12px 10px 20px;background:#e9f1eb;color:#234c40;border-top:1px solid var(--line);font-size:14px}
+.client-table-scroll tfoot th,.client-table-scroll tfoot td{position:sticky;top:auto;bottom:0;z-index:1;background:#e9f1eb;color:#234c40;border-top:1px solid var(--line);font-size:14px;font-weight:650}
+.detail + .chart-panel{margin-top:16px}
+@media(max-width:600px){
+  .client-table-scroll{max-height:min(62svh,30rem)}
+  .client-table-scroll table,.client-table-scroll tbody,.client-table-scroll tfoot{display:block}
+  .client-table-scroll thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .client-table-scroll tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;padding:10px 12px;border-top:1px solid var(--line)}
+  .client-table-scroll tr>*{border:0;padding:0;background:transparent}
+  .client-table-scroll td:first-child,.client-table-scroll th:first-child{padding-left:0;font-weight:650}
+  .client-table-scroll [data-label]::before{content:attr(data-label);display:block;font-size:11px;line-height:1.4;color:var(--muted);font-weight:500}
+  .client-table-scroll [data-label]:nth-child(3){text-align:left}
+  .client-table-scroll [colspan]{grid-column:1/-1}
+  .client-table-scroll tfoot{position:sticky;bottom:0;background:#e9f1eb}
+  .client-table-scroll tfoot th,.client-table-scroll tfoot td{position:static;border:0;background:transparent}
+}
 @media(min-width:721px){
   .day-summary{display:grid;grid-template-columns:minmax(225px,.7fr) minmax(0,2fr);gap:24px;align-items:center}
   .day-summary dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 20px}
@@ -112,6 +128,21 @@
     <div><label for="from">Desde</label><input class="field" id="from" type="date"></div>
     <div><label for="to">Hasta</label><input class="field" id="to" type="date"></div>
   </section>
+  <div class="section-head"><h2 id="summary-title">Acumulado desde noviembre</h2><span id="c-period"></span></div>
+  <section class="kpis" aria-labelledby="summary-title">
+    <article class="kpi"><span class="klabel">Ingresos a depósito</span><strong id="k-income"></strong><small>Envíos ingresados</small></article>
+    <article class="kpi"><span class="klabel">Envíos retarifados</span><strong id="k-unique"></strong><small id="k-moves"></small></article>
+    <article class="kpi"><span class="klabel">% sobre volumen</span><strong id="k-rate"></strong><small>Retarifados / envíos ingresados</small></article>
+    <article class="kpi impact"><span class="klabel">Diferencia de tarifa</span><strong id="k-diff"></strong><small id="k-variation"></small></article>
+  </section>
+  <section class="billing" aria-labelledby="billing-title">
+    <h3 id="billing-title">Facturación de todos los envíos ingresados</h3>
+    <div class="billing-grid">
+      <article class="kpi"><span class="klabel">Facturación original total</span><strong id="k-old"></strong></article>
+      <article class="kpi"><span class="klabel">Facturación total ajustada</span><strong id="k-new"></strong></article>
+      <article class="kpi"><span class="klabel">Variación de facturación</span><strong id="k-var"></strong><small id="k-impacto"></small></article>
+    </div>
+  </section>
   <section class="panel day-panel" aria-labelledby="day-label">
     <div class="day-top"><span class="klabel" id="day-label">Día seleccionado</span><div class="day-arrows"><button id="prev" type="button" aria-label="Día anterior">‹</button><button id="next" type="button" aria-label="Día siguiente">›</button></div></div>
     <div class="day-summary">
@@ -130,29 +161,14 @@
     </div>
     <div id="client-breakdown">
       <div class="client-table-scroll"><table aria-label="Envíos retarifados por cliente" aria-describedby="table-note">
-        <thead><tr><th scope="col">Cliente</th><th scope="col">Envíos retarifados</th></tr></thead>
+        <thead><tr><th scope="col">Cliente</th><th scope="col">Envíos retarifados</th><th scope="col">Importe anterior</th><th scope="col">Importe nuevo</th></tr></thead>
         <tbody id="client-rows"></tbody>
+        <tfoot><tr><th scope="row">Total del día</th><td id="client-total" data-label="Envíos retarifados"></td><td id="client-old" data-label="Importe anterior"></td><td id="client-new" data-label="Importe nuevo"></td></tr></tfoot>
       </table></div>
-      <div class="client-total"><strong>Total del día</strong><strong id="client-total"></strong></div>
     </div>
     <div id="amount-breakdown" hidden>
       <div class="table-scroll"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
       <div class="mobile-days"><div class="mobile-head"><span>Día</span><span>Ingresos</span><span>Retarifados</span><span>%</span></div><div id="mobile-rows"></div></div>
-    </div>
-  </section>
-  <div class="section-head"><h2 id="summary-title">Acumulado desde noviembre</h2><span id="c-period"></span></div>
-  <section class="kpis" aria-labelledby="summary-title">
-    <article class="kpi"><span class="klabel">Ingresos a depósito</span><strong id="k-income"></strong><small>Envíos ingresados</small></article>
-    <article class="kpi"><span class="klabel">Envíos retarifados</span><strong id="k-unique"></strong><small id="k-moves"></small></article>
-    <article class="kpi"><span class="klabel">% sobre volumen</span><strong id="k-rate"></strong><small>Retarifados / envíos ingresados</small></article>
-    <article class="kpi impact"><span class="klabel">Diferencia de tarifa</span><strong id="k-diff"></strong><small id="k-variation"></small></article>
-  </section>
-  <section class="billing" aria-labelledby="billing-title">
-    <h3 id="billing-title">Facturación de todos los envíos ingresados</h3>
-    <div class="billing-grid">
-      <article class="kpi"><span class="klabel">Facturación original total</span><strong id="k-old"></strong></article>
-      <article class="kpi"><span class="klabel">Facturación total ajustada</span><strong id="k-new"></strong></article>
-      <article class="kpi"><span class="klabel">Variación de facturación</span><strong id="k-var"></strong><small id="k-impacto"></small></article>
     </div>
   </section>
   <article class="panel chart-panel"><div class="panel-head"><div><h2>Ingresos y retarifados por día</h2><p id="chart-note"></p></div></div>
@@ -199,7 +215,7 @@ window.DATOS={"dias":{"2026-11-01":[],"2026-11-02":[[1173,39,0,0,0,0,0,0,0,0,0,0
         if (client !== "todos" && id !== client) continue;
         const item=metrics(row,mode);
         add(total,item);
-        if (item.unique > 0) byClient.push({id, count:item.unique});
+        if (item.unique > 0) byClient.push({id, count:item.unique, old:item.old, fresh:item.fresh});
       }
       add(cumulative,total);
       daily.push({day,...total,byClient});
@@ -399,18 +415,25 @@ window.DATOS={"dias":{"2026-11-01":[],"2026-11-02":[[1173,39,0,0,0,0,0,0,0,0,0,0
       data.clientes[a.id].localeCompare(data.clientes[b.id],"es"));
     label("table-note",full(day.day)+" · "+num.format(ranking.length)+(ranking.length===1?" cliente":" clientes"));
     const body=document.createDocumentFragment();
-    for (const {id,count} of ranking) {
+    for (const {id,count,old,fresh} of ranking) {
       const row=element("tr");
-      row.append(element("td",data.clientes[id]),element("td",num.format(count)));
+      row.append(element("td",data.clientes[id]));
+      for (const [name,value] of [["Envíos retarifados",num.format(count)],["Importe anterior",pesos(old)],["Importe nuevo",pesos(fresh)]]) {
+        const cell=element("td",value);
+        cell.dataset.label=name;
+        row.append(cell);
+      }
       body.append(row);
     }
     if (!ranking.length) {
       const row=element("tr"), cell=element("td","Sin envíos retarifados para esta selección.");
-      cell.colSpan=2;row.append(cell);body.append(row);
+      cell.colSpan=4;row.append(cell);body.append(row);
     }
     $("client-rows").replaceChildren(body);
     $("client-breakdown").querySelector(".client-table-scroll").scrollTop=0;
     label("client-total",num.format(day.unique));
+    label("client-old",pesos(day.old));
+    label("client-new",pesos(day.fresh));
   }
   function drawTable() {
     const showClients=state.measure==="by-client";
