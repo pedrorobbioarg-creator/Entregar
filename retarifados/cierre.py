@@ -52,12 +52,30 @@ def secreto(nombre):
     return valor
 
 
-def rpc(nombre, **params):
+def cabeceras_supabase():
     key = secreto("SUPABASE_SECRET_KEY")
     headers = {"apikey": key}
     if key.startswith("eyJ"):
         headers["Authorization"] = "Bearer " + key
-    return post(SUPABASE + "retarifados_" + nombre, params, headers)
+    return headers
+
+
+def rpc(nombre, **params):
+    return post(SUPABASE + "retarifados_" + nombre, params, cabeceras_supabase())
+
+
+def ya_publicado(dia):
+    # Un cierre guardado puede haber fallado antes de la publicación.
+    url = (SUPABASE.removesuffix("rpc/") +
+           "retarifados_resumen?id=eq.1&select=hasta:datos-%3E%3Ehasta")
+    req = Request(url, headers=cabeceras_supabase())
+    try:
+        with HTTP.open(req, timeout=20) as respuesta:
+            filas = json.loads(respuesta.read())
+        return filas == [{"hasta": dia.isoformat()}]
+    except (URLError, OSError, ValueError):
+        print("No se pudo comprobar la publicación. Se ejecutará el cierre.", flush=True)
+        return False
 
 
 class Actividad:
@@ -223,6 +241,13 @@ def main():
     estado = rpc("estado")
     if not estado["hasta"]:
         raise ValueError("Primero debe importarse el histórico")
+    # Los controles posteriores omiten las consultas si el tablero ya está al día.
+    # La ejecución manual y los reintentos explícitos permiten recalcular el corte.
+    if (os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+            and os.environ.get("GITHUB_RUN_ATTEMPT", "1") == "1"
+            and estado["hasta"] == ayer.isoformat() and ya_publicado(ayer)):
+        print("Cierre ya publicado:", ayer, flush=True)
+        return
     # Reconciliar el último día previo para capturar reintentos diferidos y recuperar huecos.
     dia = min(date.fromisoformat(estado["hasta"]), ayer)
     api = Actividad()
