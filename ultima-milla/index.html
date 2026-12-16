@@ -38,22 +38,25 @@ article{border-top:4px solid var(--c);display:flex;flex-direction:column;padding
 .notice:empty{display:none}.switch{display:inline-flex;background:#edf3f6;padding:3px;border-radius:10px;gap:2px}.switch button{border:0;background:none;min-height:32px;padding:6px 12px;color:var(--sub)}
 .switch button[aria-pressed=true]{background:var(--ink);color:white}
 .legend{gap:16px;justify-content:start;font-size:13px;font-weight:650}
-.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.legend span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-1px;background:var(--c)}
 .sub{margin:5px 0 0}.plothead{margin:18px 0 4px}
-.scroll{overflow:auto;scrollbar-width:thin;max-width:100%}.plot{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;min-width:810px;padding:3px 2px}
-.group{text-align:center;font-size:13px;font-weight:650}.bars{display:flex;align-items:end;justify-content:center;gap:5px;height:163px;margin-bottom:6px;background:repeating-linear-gradient(0deg,#e8eef2 0 1px,transparent 1px 35px);border-bottom:1px solid #bdcdd6}
-.bar{position:relative;width:26%;max-width:40px;background:var(--c);border-radius:4px 4px 0 0}
-.bar.incomplete{background:repeating-linear-gradient(135deg,rgba(255,255,255,.24) 0 3px,transparent 3px 8px),var(--c)}
-.bar span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-weight:650;font-size:11px;line-height:1.5;white-space:nowrap;padding-bottom:2px}
-.bar.absent span{font-size:14px;color:#657b87}.caption{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}
-.hint{justify-content:start;gap:5px}.stripe{width:15px;height:12px;border-radius:2px;display:inline-block;background:repeating-linear-gradient(135deg,#aabfca 0 3px,#5d7888 3px 6px)}
+.scroll{overflow:auto;scrollbar-width:thin;max-width:100%}.plot{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;min-width:0;padding:3px 2px}
+.group{text-align:center;font-size:13px;font-weight:650}.bars{display:flex;align-items:end;justify-content:center;gap:5px;height:163px;margin-bottom:8px}
+.bar{position:relative;width:27%;max-width:40px;background:var(--c);border-radius:5px 5px 0 0}
+.bar sup{font-size:.82em;line-height:0;color:#865213;vertical-align:super;margin-left:1px}
+.bar span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-weight:650;font-size:11px;line-height:1.5;white-space:nowrap;padding-bottom:3px;color:var(--ink)}
+.bar.absent span{font-size:14px;color:#657b87}.caption{margin:13px 0 0;padding-top:4px}
+.hint{display:block}
+@media screen and (min-width:821px) and (max-width:1110px){
+ .bar span{font-size:10px;letter-spacing:-.15px}.bar{width:28%}.bars{gap:5px}
+}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;white-space:nowrap;margin:12px 0 2px}
 td,th{border-bottom:1px solid #e2ebef;padding:9px;text-align:right}
 th{font-size:12px;background:#f2f6f8;color:#365366}
 td:first-child,th:first-child{position:sticky;left:0;text-align:left;background:#f6f9fb;font-weight:650}
 tbody tr:hover td{background:#edf7f6}
 tr:last-child td{border:0}
-.mm{text-align:center;border-top:3px solid var(--c);font-size:13px;color:var(--c)}
+.mm{text-align:center;border-top:3px solid var(--c);font-size:13px;color:var(--ink)}
 .start{border-left:1px solid #e0e9ef}
 .attention{color:#89500a;font-weight:650}.dim{color:#758795}
 summary{font-weight:680;cursor:pointer;font-size:16px}
@@ -66,9 +69,9 @@ footer{margin:17px 3px;font-size:12px}.printTitle{display:none}
 @media(max-width:780px){main{padding:10px}.cards{display:flex;flex-direction:column;gap:0}article{gap:8px;margin-top:10px}section{padding:14px;margin-top:10px}header{padding:18px}header .period{text-align:left}.filters{gap:10px}.filters label,.filters label:nth-child(n){flex:1 1 42%}.pair{gap:14px 32px}.legend{gap:10px;font-size:12px}.plot{min-width:780px}.switch button{font-size:12px;padding:6px 8px}.coverage .row{gap:10px}.coverage{padding-top:6px}.coverage .row{margin-bottom:3px}.switch{flex-wrap:nowrap}.actions{gap:6px}.actions button{padding:7px 9px}.hint{display:block}.brand{font-size:10px}}
 @media print{@page{size:A4 landscape;margin:8mm}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:white;font-size:11px}main{padding:0;max-width:none}header{padding:10px 14px}h1{font-size:20px}.filters,.actions,.switch,#daybox,.noPrint{display:none}.printTitle{display:block;margin:5px 0;font-size:12px}.cards{display:grid;gap:10px}section,article{margin-top:7px;padding:10px}.pair b{font-size:20px}.coverage,.sub,.caption,.coverage .sub,.notice{font-size:11px}.notice{padding:6px}.plothead{margin:5px 0 0}.bars{height:126px}.bar{height:calc(var(--h) * .74px)!important}.plot{min-width:0}.scroll{overflow:visible}.matrixBlock{break-before:page}.method{font-size:11px}td,th{padding:6px}section,article{break-inside:avoid}}
 @media screen and (max-width:820px){
- .plot{grid-template-columns:1fr;gap:0;min-width:0;padding:0}.group{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;text-align:left;border-bottom:1px solid var(--line);font-size:12px}
- .bars{flex-direction:column;align-items:start;justify-content:center;gap:4px;height:auto;margin:0;padding:9px 0;flex:0 0 calc(100% - 78px);background:none;border-bottom:0;border-left:1px solid #cedce5}
- .bar{height:9px!important;width:calc((100% - 49px) * var(--h) / 138);max-width:none;border-radius:0 3px 3px 0}
+ .plot{grid-template-columns:1fr;gap:0;min-width:0;padding:0}.group{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;text-align:left;font-size:12px}
+ .bars{flex-direction:column;align-items:start;justify-content:center;gap:5px;height:auto;margin:0;padding:10px 0;flex:0 0 calc(100% - 78px)}
+ .bar{height:10px!important;width:calc((100% - 54px) * var(--h) / 138);max-width:none;border-radius:0 4px 4px 0}
  .bar span{left:100%;bottom:50%;transform:translateY(50%);padding:0 0 0 5px;font-size:10.5px}
  .plothead{margin:21px 0 8px;gap:7px}
 }
@@ -122,7 +125,7 @@ header{gap:14px;padding:20px 24px}
 <div id="cards" class="cards" aria-live="polite"></div><div id="notice" class="notice"></div>
 <section><div class="row"><h2>Comparación mensual</h2><div class="switch"><button id="avg" aria-pressed="true">Promedio por día activo</button><button id="total" aria-pressed="false">Total acumulado</button></div></div>
 <p class="sub" id="info"></p><div id="charts"></div>
-<div class="caption hint"><i class="stripe"></i> Barras rayadas y asteriscos indican cobertura parcial. El guion indica que falta una base de cálculo. La tabla muestra los valores sin abreviar.</div>
+<div class="caption hint">El asterisco (*) indica datos parciales. El guion (—) indica que faltan datos para calcular el valor. La tabla muestra las cifras sin abreviar.</div>
 </section>
 <section class="matrixBlock"><div class="row"><h2>Detalle por día de semana</h2><div class="actions"><button id="showdays">Ver fechas</button><button id="print">Imprimir / PDF</button></div></div>
 <p class="sub" id="caption"></p><div class="scroll" id="matrix"></div></section>
@@ -139,7 +142,7 @@ header{gap:14px;padding:20px 24px}
 <p><b>Córdoba.</b> En la primera quincena de octubre de 2026 se asignaron al facility SCO1 los 176 viajes de Córdoba que no tenían facility confirmado. Se conservaron sus centros de origen, 59 de SCO1 y 117 de SCO2.</p>
 <p><b>Facility.</b> Los viajes sin facility confirmado cuentan en el total del centro. Podés verlos con el filtro «Sin confirmar». En Posadas se incorporaron las 89 asignaciones de octubre de 2026 validadas por ruta.</p>
 <p><b>Control de diciembre de 2026.</b> El 5 y el 12 de diciembre se recuperaron 59 viajes de Última Milla. Los 55 de Córdoba se agruparon en SCO1, dos de La Pampa en SSR1, uno de La Plata en SLA1 y uno de Mar del Plata en SMQ1. Para estas rutas el facility coincide con el centro.</p>
-<p><b>Control de calidad.</b> Las barras rayadas y los asteriscos señalan fechas, medidas o asignaciones que faltan. Una fecha sin registros de la red no confirma que no se haya trabajado.</p>
+<p><b>Control de calidad.</b> Los asteriscos señalan fechas, medidas o asignaciones que faltan. Una fecha sin registros de la red no confirma que no se haya trabajado.</p>
 </details></section>
 <section class="printonly" style="display:none"><h3>Cómo leer el informe</h3>
 <p>Las tarjetas muestran totales. Cada promedio usa fechas con viajes y, para paquetes, aquellas con la medida informada. Se cuenta una vez cada ruta. Las rutas sin facility se incluyen en el total del centro.</p>
@@ -158,7 +161,7 @@ async function init(){
  const data=embedded?JSON.parse(embedded):await fetch('datos.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Carga incompleta');return r.json()});
  if(data.version!==1 || !data.dias || !Object.keys(data.dias).length)throw Error('Datos inválidos');
 const $=s=>document.getElementById(s), sc=$('sc'), fac=$('fac'), veh=$('veh'), q=$('q'), measure=$('metric'), filterDay=$('daysFilter');
-const week=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],colors=['#2f68b8','#008577','#c76c19'],unassigned='Sin confirmar';
+const week=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],colors=['#96BDF4','#82D4B7','#FFB98B'],unassigned='Sin confirmar';
 const intfmt=new Intl.NumberFormat('es-AR',{maximumFractionDigits:1}),fmt=n=>n==null?'—':intfmt.format(n);
 const names=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 const iso=d=>d.toISOString().slice(0,10),ym=d=>d.slice(0,7),dateLabel=s=>s.split('-').reverse().join('/');
@@ -266,7 +269,7 @@ function draw(stats){
   return '<div class="row plothead"><h3>'+(i?metricTitle:'Viajes')+'</h3>'+key+'</div><div class="scroll"><div class="plot">'+week.map((day,w)=>'<div class="group"><div class="bars">'+periods.map(m=>{
    let s=stats[m][w],v=s[field],inc=partial(s,i),h=v==null?0:Math.max(v?2:0,138*v/max);
    let label=v>=1000?fmt(v/1000)+'k':fmt(v),hint=mon[m]+' · '+day+' · '+fmt(v)+' · '+(i?s.covered:s.active)+' de '+s.dates+' fechas con registros'+(inc?' · Parcial':'');
-   return '<div class="bar '+(v==null?'absent':inc?'incomplete':'')+'" style="--c:'+colors[m]+';--h:'+h+';height:'+h+'px" title="'+hint+'" aria-label="'+hint+'"><span>'+label+'</span></div>'
+   return '<div class="bar '+(v==null?'absent':inc?'incomplete':'')+'" style="--c:'+colors[m]+';--h:'+h+';height:'+h+'px" title="'+hint+'" aria-label="'+hint+'"><span>'+label+(inc&&v!=null?'<sup>*</sup>':'')+'</span></div>'
   }).join('')+'</div>'+day+'</div>').join('')+'</div></div>'
  }).join('');
 }
