@@ -30,3 +30,7 @@ El enlace se mantiene al renovar los datos. Cualquier persona puede consultar y 
 - En las últimas cuatro columnas, usá `1` si falta el log, se corrigió la fecha, el viaje se incorporó desde Metabase o queda un resultado por revisar, respectivamente. Usá `0` en los demás casos.
 
 Cada ejecución reemplaza el resumen. Los registros se agrupan por fecha, centro, facility y vehículo. Los identificadores de ruta quedan fuera del archivo público.
+
+## Asignación histórica de Córdoba
+
+En la primera quincena de octubre de 2026 se asignaron al facility SCO1 los 176 viajes de Córdoba que no tenían facility confirmado. Se conservaron sus centros de origen, 59 de SCO1 y 117 de SCO2. Para las siguientes cargas, conservá estas asignaciones en el histórico. El resto de las fechas mantiene su criterio original.

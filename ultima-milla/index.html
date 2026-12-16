@@ -33,7 +33,7 @@ article{border-top:4px solid var(--c);display:flex;flex-direction:column;padding
 .status:before{content:"";background:currentColor;width:7px;height:7px;border-radius:50%}
 .ok{color:#006453;background:#e3f5ef}.partial{color:#8a4c04;background:#fff1d6}.missing{color:#9a3232;background:#fde9e7}
 .coverage{margin-top:auto;border-top:1px solid var(--line);padding-top:9px;font-size:12.5px;color:var(--sub)}
-.coverage .row{margin-bottom:6px;gap:5px}.coverage .sub{font-size:12.5px}
+.coverage .row{margin-bottom:5px;gap:5px}.activeDays{color:var(--ink);font-weight:600}.coverage .sub{font-size:12.5px}
 .notice{margin-top:12px;border-left:3px solid #cd8c27;background:#fff7e7;padding:10px 14px;border-radius:4px 8px 8px 4px;color:#724817;font-size:13px}
 .notice:empty{display:none}.switch{display:inline-flex;background:#edf3f6;padding:3px;border-radius:10px;gap:2px}.switch button{border:0;background:none;min-height:32px;padding:6px 12px;color:var(--sub)}
 .switch button[aria-pressed=true]{background:var(--ink);color:white}
@@ -136,9 +136,10 @@ header{gap:14px;padding:20px 24px}
 <p><b>Viajes.</b> Cada ruta se cuenta una sola vez. Los datos se agrupan por fecha, Service Center, facility y tipo de vehículo antes de publicarse. El listado de rutas se conserva por separado.</p>
 <p><b>Paquetes.</b> El total de operaciones proviene de los registros de ruta y de los controles complementarios en Metabase. Los envíos despachados corresponden al reporte operativo. Un guion indica que falta información para calcular la medida.</p>
 <p><b>Promedios.</b> Para cada día de la semana se cuentan las fechas con viajes. Para paquetes solo se incluyen fechas que tienen al menos una ruta con la medida informada. Las tarjetas muestran los totales disponibles. Los faltantes no se estiman.</p>
+<p><b>Córdoba.</b> En la primera quincena de octubre de 2026 se asignaron al facility SCO1 los 176 viajes de Córdoba que no tenían facility confirmado. Se conservaron sus centros de origen, 59 de SCO1 y 117 de SCO2.</p>
 <p><b>Facility.</b> Los viajes sin facility confirmado cuentan en el total del centro. Podés verlos con el filtro «Sin confirmar». En Posadas se incorporaron las 89 asignaciones de octubre de 2026 validadas por ruta.</p>
 <p><b>Control de diciembre de 2026.</b> El 5 y el 12 de diciembre se recuperaron 59 viajes de Última Milla. Los 55 de Córdoba se agruparon en SCO1, dos de La Pampa en SSR1, uno de La Plata en SLA1 y uno de Mar del Plata en SMQ1. Para estas rutas el facility coincide con el centro.</p>
-<p><b>Cobertura.</b> Verde indica respaldo operativo y medidas completas para la selección. Amarillo señala datos parciales o asignaciones pendientes. Rojo advierte que falta una fuente de validación o una medida. Un día sin registros de la red no confirma que no se haya trabajado.</p>
+<p><b>Control de calidad.</b> Las barras rayadas y los asteriscos señalan fechas, medidas o asignaciones que faltan. Una fecha sin registros de la red no confirma que no se haya trabajado.</p>
 </details></section>
 <section class="printonly" style="display:none"><h3>Cómo leer el informe</h3>
 <p>Las tarjetas muestran totales. Cada promedio usa fechas con viajes y, para paquetes, aquellas con la medida informada. Se cuenta una vez cada ruta. Las rutas sin facility se incluyen en el total del centro.</p>
@@ -191,17 +192,16 @@ function periodWindow(){
 }
 const sum=(a,k)=>a.reduce((v,x)=>v+x[k],0),tr=(arr,t='td')=>'<tr>'+arr.map(e=>'<'+t+'>'+e+'</'+t+'>').join('')+'</tr>';
 const table=(h,b)=>'<table><thead>'+tr(h,'th')+'</thead><tbody>'+b+'</tbody></table>';
-const groupOf=new Map(db.filter(r=>r[2]!==unassigned).map(r=>[r[2],r[1]]));
 const unique=(rows,i)=>[...new Set(rows.map(r=>r[i]))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
 function selectList(el,vals){let old=el.value;el.replaceChildren(new Option('Todos',''),...vals.map(t=>new Option(t,t)));el.value=vals.includes(old)?old:''}
 selectList(sc,unique(db,1));week.forEach((w,i)=>filterDay.add(new Option(w,i)));
-let avg=true,visible=[],bydate=[],periods=[],k=5,metricTitle='',chosen='',scope=[];
+let centers=new Set(),avg=true,visible=[],bydate=[],periods=[],k=5,metricTitle='',chosen='',scope=[];
 function refresh(){
  k=+measure.value;metricTitle=k===5?'Operaciones':'Envíos despachados';
  let pool=db.filter(r=>!sc.value||sc.value===r[1]);selectList(fac,unique(pool,2));
  let facilityRows=pool.filter(r=>!fac.value||fac.value===r[2]);selectList(veh,unique(facilityRows,3));
  visible=facilityRows.filter(r=>inQ(r[0])&&(!veh.value||veh.value===r[3]));
- let center=fac.value&&fac.value!==unassigned?groupOf.get(fac.value):sc.value;
+ centers=new Set(facilityRows.map(r=>r[1]));
  const months=periodWindow();
  const keys=['n','op','disp','opN','dispN','pending','shift','added','disagree','mb','review'];
  let days=cal.map(d=>({...d,possible:0,...Object.fromEntries(keys.map(key=>[key,0]))}));
@@ -209,7 +209,7 @@ function refresh(){
   let d=days[r[0]];
   keys.forEach((key,index)=>{d[key]+=r[index+4]});
  }
- if(fac.value&&fac.value!==unassigned)for(const r of db)if(r[1]===center&&r[9]&&(!veh.value||r[3]===veh.value))days[r[0]].possible+=r[9];
+ if(fac.value&&fac.value!==unassigned)for(const r of db)if(centers.has(r[1])&&r[9]&&(!veh.value||r[3]===veh.value))days[r[0]].possible+=r[9];
  bydate=days.filter(d=>inQ(d.i));scope=months.map(m=>bydate.filter(d=>d.month===m));
  let stats=scope.map(a=>week.map((_,w)=>calc(a.filter(d=>d.w===w))));
  chosen=[sc.value||'Toda la red',fac.value||'Todos los facilities',veh.value||'Todos los vehículos',q.options[q.selectedIndex].text,metricTitle,avg?'Promedio por día activo':'Total acumulado'].join(' · ');
@@ -233,8 +233,9 @@ function renderCards(){
  $('cards').style.setProperty('--cols',periods.length);
  $('cards').innerHTML=scope.map((a,m)=>{
   const s=calc(a),span=a[0].num+' al '+a.at(-1).num;
- const [state,txt]=a[0].prelim?['missing','Falta el reporte operativo']:(!s.net||s.n&&!s.pn)?['missing','Sin datos de paquetes']:s.n===0?['partial',s.possible?'Sin confirmar':'Sin viajes registrados']:(s.pn<s.n||s.possible||s.pending||s.missing||s.limited)?['partial','Cobertura parcial']:['ok','Datos completos'];
-  return '<article style="--c:'+colors[m]+'"><div class="cardtop"><h3>'+mon[m]+'</h3><span>'+span+'</span></div><div class="pair"><div><b>'+fmt(s.trip)+(s.possible&&s.n?'*':'')+'</b><small>Viajes</small></div><div><b>'+fmt(s.pn?s.p:null)+(s.pn&&s.pn<s.n?'*':'')+'</b><small>'+metricTitle+'</small></div></div><div class="coverage"><div class="row"><span class="status '+state+'">'+txt+'</span><span>'+s.active+' días activos de '+s.dates+'</span></div>'+(s.n?fmt(s.pn)+' de '+fmt(s.n)+' rutas con '+(k===5?'operaciones informadas':'despachos informados'):'Sin rutas identificadas para el filtro')+'<br>'+(s.possible?fmt(s.possible)+' del centro sin facility confirmado':s.pending?fmt(s.pending)+' rutas sin facility confirmado':a[0].prelim?'Pendiente de verificación operativa':'Sin asignaciones pendientes en el filtro')+'</div></article>'
+ const [state,txt]=a[0].prelim?['','']:(!s.net||s.n&&!s.pn)?['missing','Sin datos de paquetes']:s.n===0?['partial',s.possible?'Sin confirmar':'Sin viajes registrados']:(s.pn<s.n||s.possible||s.pending||s.missing||s.limited)?['','']:['ok','Datos completos'];
+ const badge=txt?'<span class="status '+state+'">'+txt+'</span>':'';
+  return '<article style="--c:'+colors[m]+'"><div class="cardtop"><h3>'+mon[m]+'</h3><span>'+span+'</span></div><div class="pair"><div><b>'+fmt(s.trip)+(s.possible&&s.n?'*':'')+'</b><small>Viajes</small></div><div><b>'+fmt(s.pn?s.p:null)+(s.pn&&s.pn<s.n?'*':'')+'</b><small>'+metricTitle+'</small></div></div><div class="coverage"><div class="row"><span class="activeDays">'+s.active+' días activos de '+s.dates+'</span>'+badge+'</div>'+(s.n?fmt(s.pn)+' de '+fmt(s.n)+' rutas con '+(k===5?'operaciones informadas':'despachos informados'):'Sin rutas identificadas para el filtro')+'<br>'+(s.possible?fmt(s.possible)+(centers.size>1?' de los centros sin facility confirmado':' del centro sin facility confirmado'):s.pending?fmt(s.pending)+' rutas sin facility confirmado':'Sin asignaciones pendientes en el filtro')+'</div></article>'
  }).join('');
  const notes=[],pending=scope.filter(a=>a[0].prelim);
  for(const a of pending){
@@ -278,7 +279,7 @@ function quality(){
  $('quality').innerHTML=table(['Mes','Viajes','Sin log','Fecha corregida','Facility pendiente','Operaciones','Despachos','Medidas distintas'],scope.map((a,m)=>{
   const s=calc(a);return tr([mon[m],fmt(s.trip),fmt(sum(a,'added')),a[0].prelim?'—':fmt(sum(a,'shift')),fmt(s.pending+s.possible),sum(a,'opN')?fmt(sum(a,'op')):'—',sum(a,'dispN')?fmt(sum(a,'disp')):'—',a[0].prelim||!sum(a,'opN')?'—':fmt(sum(a,'disagree'))])
  }).join(''));
- $('qualityNote').textContent='«Sin log» cuenta las rutas recuperadas del operativo o de Metabase. «Medidas distintas» cuenta las rutas cuyos despachos y operaciones difieren.'+(fac.value&&fac.value!==unassigned?' «Facility pendiente» muestra rutas del centro sin asignación, excluidas de este facility.':' Los viajes pendientes de facility están incluidos en los totales del centro.');
+ $('qualityNote').textContent='«Sin log» cuenta las rutas recuperadas del operativo o de Metabase. «Medidas distintas» cuenta las rutas cuyos despachos y operaciones difieren.'+(fac.value&&fac.value!==unassigned?' «Facility pendiente» muestra viajes sin asignación en los centros correspondientes al filtro. Esos viajes quedan fuera del total del facility.':' Los viajes pendientes de facility están incluidos en los totales del centro.');
  const review=sum(bydate,'review');
  if(review)$('qualityNote').textContent+=' '+(review===1?'Hay un viaje con resultados pendientes de validación.':'Hay '+fmt(review)+' viajes con resultados pendientes de validación.');
 }
