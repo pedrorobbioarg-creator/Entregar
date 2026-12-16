@@ -1,4 +1,4 @@
-"""Regenera el resumen público de Última Milla desde el histórico privado."""
+"""Regenera el resumen público de Posadas (SPS1) desde el histórico privado."""
 import argparse
 import csv
 import json
@@ -9,6 +9,7 @@ from pathlib import Path
 
 
 CAMPOS = "fecha;ruta;centro;facility;vehiculo;operaciones;despachos;sin_log;fecha_corregida;metabase;revisar".split(";")
+CENTRO_PUBLICO = "SPS1"
 PENDIENTE = "Sin confirmar"
 # Solo categorías públicas. Una patente o un nombre en esta columna detiene la carga.
 VEHICULOS = {
@@ -61,6 +62,8 @@ def agrupar(archivo):
                     raise ValueError("los cuatro indicadores deben ser 0 o 1")
                 sin_log, corregida, metabase, revisar = map(int, flags)
                 op, desp = cantidad(op), cantidad(desp)
+                if centro != CENTRO_PUBLICO:
+                    continue
                 distintas = op is not None and desp is not None and op != desp
                 valores = (1, op or 0, desp or 0, op is not None, desp is not None,
                            sitio == PENDIENTE, corregida, sin_log, distintas, metabase, revisar)
@@ -70,7 +73,7 @@ def agrupar(archivo):
             except ValueError as error:
                 raise ValueError(f"línea {filas.line_num} · {error}") from None
     if not grupos:
-        raise ValueError("histórico vacío")
+        raise ValueError("sin rutas del centro publicado")
     dias = defaultdict(list)
     for (dia, centro, sitio, vehiculo), totales in sorted(grupos.items()):
         dias[dia].append([centro, sitio, vehiculo, *totales])
@@ -99,7 +102,7 @@ def main():
                 raise ValueError("mes preliminar fuera del período")
         if any(not desde <= dia <= args.hasta for dia in args.parciales):
             raise ValueError("día parcial fuera del período")
-        info = dict(version=1, corte=args.corte, desde=desde, hasta=args.hasta,
+        info = dict(version=1, centro=CENTRO_PUBLICO, corte=args.corte, desde=desde, hasta=args.hasta,
                     preliminares=sorted(set(args.preliminares)), parciales=sorted(set(args.parciales)))
         lineas = [json.dumps(info, ensure_ascii=False)[:-1] + ', "dias": {']
         for dia, filas in dias.items():
