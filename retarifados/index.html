@@ -163,7 +163,7 @@
 </div></header>
 <main class="shell">
   <div class="intro">
-    <div><h1>Envíos Retarifados</h1><p>Volumen de ingresos a depósito e impacto de los cambios de tarifa.</p></div>
+    <div><h1>Envíos Retarifados</h1><p>Envíos por fecha de retarifación e ingresos por fecha de depósito.</p></div>
     <a class="jump" href="#detalle">Ver apertura diaria <b aria-hidden="true">↓</b></a>
   </div>
   <section class="filters" aria-label="Filtros del tablero">
@@ -182,7 +182,7 @@
     <article class="kpi impact"><span class="klabel">Diferencia de tarifa</span><strong id="k-diff"></strong><small id="k-variation"></small></article>
   </section>
   <section class="billing" aria-labelledby="billing-title">
-    <h3 id="billing-title">Facturación de todos los envíos ingresados</h3>
+    <h3 id="billing-title">Facturación de los ingresos y ajustes del período</h3>
     <div class="billing-grid">
       <article class="kpi"><span class="klabel">Facturación original total</span><strong id="k-old"></strong></article>
       <article class="kpi"><span class="klabel">Facturación total ajustada</span><strong id="k-new"></strong></article>
@@ -223,10 +223,10 @@
       <div class="chart-foot" id="chart-foot"></div>
   </article>
   <details class="method"><summary>Cómo se calculan los indicadores</summary><div>
-    <p><b>Ingreso a depósito.</b> Cada envío se asigna a la fecha de ingreso registrada en Metabase. Los ajustes conocidos hasta la última carga se atribuyen a esa fecha, aunque se hayan realizado después. Al incorporar nuevos ajustes, los días anteriores pueden cambiar.</p>
+    <p><b>Fecha de retarifación.</b> Los envíos retarifados, importes y kilos se asignan al día del ajuste en Argentina. El volumen se cuenta por fecha de ingreso a depósito en Metabase. El porcentaje compara los envíos retarifados con los ingresos del período, aunque hayan ingresado en días distintos.</p>
     <p><b>Envíos y movimientos.</b> Un código cuenta una vez por día y una vez en el total del período seleccionado. Un envío puede tener varios ajustes. Los importes y kilos suman el valor anterior y nuevo de cada movimiento. Variación = (nuevo − anterior) / anterior. El guion indica que el denominador es cero.</p>
-    <p><b>Facturación general.</b> Cada envío ingresado cuenta una vez. Para los envíos sin ajustes se toma la tarifa de Metabase. Para los retarifados se usa el precio anterior al primer ajuste y el nuevo del último ajuste conocido al cierre. La variación porcentual se calcula sobre la facturación original de todos los envíos filtrados.</p>
-    <p><b>Octubre de 2026.</b> El archivo de octubre contiene movimientos del 28 al 31. La apertura por fecha de ingreso también incluye los ajustes posteriores de envíos que ingresaron en octubre. Los envíos sin fecha de depósito confirmada quedan pendientes de asignación.</p>
+    <p><b>Facturación general.</b> La facturación original suma la tarifa inicial de todos los envíos ingresados en el período. La ajustada suma a ese total las diferencias de precio de los ajustes realizados en el período, incluso sobre envíos que ingresaron antes. La variación se calcula sobre la facturación original.</p>
+    <p><b>Octubre de 2026.</b> El archivo de octubre solo contiene ajustes del 28 al 31.</p>
     <p><b>Filtros.</b> El cliente y las fechas Desde y Hasta se aplican a las tarjetas, al gráfico y al detalle diario. Al abrir el tablero se muestra todo el período disponible.</p>
   </div></details>
 </main>
@@ -239,10 +239,12 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
 (function (global) {
   "use strict";
   function metrics(row, mode) {
-    const i = mode === "movimiento" ? 9 : 2;
+    const byAdjustment = mode === "movimiento";
+    const i = byAdjustment ? 9 : 2;
+    const old = row[i+3], fresh = row[i+4];
     return {income:row[1], unique:row[i], first:row[i+1], moves:row[i+2],
-      old:row[i+3], fresh:row[i+4], kgOld:row[i+5], kgNew:row[i+6],
-      originalTotal:row[16], nuevaTotal:row[17]};
+      old, fresh, kgOld:row[i+5], kgNew:row[i+6],
+      originalTotal:row[16], nuevaTotal:byAdjustment ? row[16] + (fresh - old) : row[17]};
   }
   function zero() {
     return {income:0, unique:0, first:0, moves:0, old:0, fresh:0, kgOld:0, kgNew:0, originalTotal:0, nuevaTotal:0};
@@ -372,7 +374,7 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
   });
   for (const id of ["by-client","money","weight"]) $(id).onclick=()=>{state.measure=id;drawTable();};
   function render() {
-    const report=window.Retarifaciones.report(data,state.client,"ingreso",state.from,state.to);
+    const report=window.Retarifaciones.report(data,state.client,"movimiento",state.from,state.to);
     daily=report.daily;
     if (state.selected<state.from) state.selected=state.from;
     if (state.selected>state.to) state.selected=state.to;
@@ -388,7 +390,7 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
     label("k-new",pesos(t.nuevaTotal));
     label("k-var",(t.originalTotal && impacto / t.originalTotal > 0 ? "+" : "")+ratio(impacto,t.originalTotal));
     label("k-impacto",(impacto>0?"+":"")+pesos(impacto));
-    label("chart-note","Envíos por fecha de ingreso a depósito");
+    label("chart-note","Las columnas muestran los ingresos del día y la línea, los envíos retarifados ese día.");
     drawChart();drawDay();drawTable();
   }
   function ceiling(max) {
@@ -461,7 +463,7 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
     const day=daily.find(row=>row.day===state.selected);
     const ranking=[...day.byClient].sort((a,b)=>b.count-a.count ||
       data.clientes[a.id].localeCompare(data.clientes[b.id],"es"));
-    label("table-note",full(day.day)+" · "+num.format(ranking.length)+(ranking.length===1?" cliente":" clientes"));
+    label("table-note","Retarifados el "+full(day.day)+" · "+num.format(ranking.length)+(ranking.length===1?" cliente":" clientes"));
     const body=document.createDocumentFragment();
     for (const {id,count,old,fresh} of ranking) {
       const row=element("tr");
@@ -492,7 +494,7 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
       drawClientTable();
       return;
     }
-    label("table-note","Por día de ingreso · "+full(state.from)+" al "+full(state.to));
+    label("table-note","Por fecha de retarifación · "+full(state.from)+" al "+full(state.to));
     const money=state.measure==="money", head=element("tr");
     const labels=["Día","Ingresos","Retarifados","% sobre volumen","Movimientos",...(money?["Precio anterior","Precio nuevo","Diferencia $"]:["Kg anteriores","Kg nuevos","Diferencia kg"]),"Variación"];
     for(const n of labels){const th=element("th",n);th.scope="col";head.append(th);}
