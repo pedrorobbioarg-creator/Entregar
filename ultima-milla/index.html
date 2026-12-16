@@ -204,12 +204,12 @@ function refresh(){
  centers=new Set(facilityRows.map(r=>r[1]));
  const months=periodWindow();
  const keys=['n','op','disp','opN','dispN','pending','shift','added','disagree','mb','review'];
- let days=cal.map(d=>({...d,possible:0,...Object.fromEntries(keys.map(key=>[key,0]))}));
+ let days=cal.map(d=>({...d,pendingCenters:new Set(),possible:0,...Object.fromEntries(keys.map(key=>[key,0]))}));
  for(const r of visible){
   let d=days[r[0]];
   keys.forEach((key,index)=>{d[key]+=r[index+4]});
  }
- if(fac.value&&fac.value!==unassigned)for(const r of db)if(centers.has(r[1])&&r[9]&&(!veh.value||r[3]===veh.value))days[r[0]].possible+=r[9];
+ if(fac.value&&fac.value!==unassigned)for(const r of db)if(centers.has(r[1])&&r[9]&&(!veh.value||r[3]===veh.value)){days[r[0]].pendingCenters.add(r[1]);days[r[0]].possible+=r[9];}
  bydate=days.filter(d=>inQ(d.i));scope=months.map(m=>bydate.filter(d=>d.month===m));
  let stats=scope.map(a=>week.map((_,w)=>calc(a.filter(d=>d.w===w))));
  chosen=[sc.value||'Toda la red',fac.value||'Todos los facilities',veh.value||'Todos los vehículos',q.options[q.selectedIndex].text,metricTitle,avg?'Promedio por día activo':'Total acumulado'].join(' · ');
@@ -235,7 +235,7 @@ function renderCards(){
   const s=calc(a),span=a[0].num+' al '+a.at(-1).num;
  const [state,txt]=a[0].prelim?['','']:(!s.net||s.n&&!s.pn)?['missing','Sin datos de paquetes']:s.n===0?['partial',s.possible?'Sin confirmar':'Sin viajes registrados']:(s.pn<s.n||s.possible||s.pending||s.missing||s.limited)?['','']:['ok','Datos completos'];
  const badge=txt?'<span class="status '+state+'">'+txt+'</span>':'';
-  return '<article style="--c:'+colors[m]+'"><div class="cardtop"><h3>'+mon[m]+'</h3><span>'+span+'</span></div><div class="pair"><div><b>'+fmt(s.trip)+(s.possible&&s.n?'*':'')+'</b><small>Viajes</small></div><div><b>'+fmt(s.pn?s.p:null)+(s.pn&&s.pn<s.n?'*':'')+'</b><small>'+metricTitle+'</small></div></div><div class="coverage"><div class="row"><span class="activeDays">'+s.active+' días activos de '+s.dates+'</span>'+badge+'</div>'+(s.n?fmt(s.pn)+' de '+fmt(s.n)+' rutas con '+(k===5?'operaciones informadas':'despachos informados'):'Sin rutas identificadas para el filtro')+'<br>'+(s.possible?fmt(s.possible)+(centers.size>1?' de los centros sin facility confirmado':' del centro sin facility confirmado'):s.pending?fmt(s.pending)+' rutas sin facility confirmado':'Sin asignaciones pendientes en el filtro')+'</div></article>'
+  return '<article style="--c:'+colors[m]+'"><div class="cardtop"><h3>'+mon[m]+'</h3><span>'+span+'</span></div><div class="pair"><div><b>'+fmt(s.trip)+(s.possible&&s.n?'*':'')+'</b><small>Viajes</small></div><div><b>'+fmt(s.pn?s.p:null)+(s.pn&&s.pn<s.n?'*':'')+'</b><small>'+metricTitle+'</small></div></div><div class="coverage"><div class="row"><span class="activeDays">'+s.active+' días activos de '+s.dates+'</span>'+badge+'</div>'+(s.n?fmt(s.pn)+' de '+fmt(s.n)+' rutas con '+(k===5?'operaciones informadas':'despachos informados'):'Sin rutas identificadas para el filtro')+'<br>'+(s.possible?fmt(s.possible)+(s.possible===1?' ruta sin facility confirmado en ':' rutas sin facility confirmado en ')+[...new Set(a.flatMap(d=>[...d.pendingCenters]))].sort().join(' y '):s.pending?fmt(s.pending)+' rutas sin facility confirmado':'Sin asignaciones pendientes en el filtro')+'</div></article>'
  }).join('');
  const notes=[],pending=scope.filter(a=>a[0].prelim);
  for(const a of pending){
