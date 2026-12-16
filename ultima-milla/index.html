@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Última Milla · Volumen por día de semana | EntregAR</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#103147">
+<meta name="description" content="Compará viajes y paquetes por día, quincena, centro, facility y vehículo.">
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#132f43;--sub:#536b7b;--muted:#f1f5f8;--line:#dce5ea;--green:#007163;--blue:#2867bb;--orange:#bf6514}
+body{margin:0;color:var(--ink);background:var(--muted);font:14px/1.45 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1310px;margin:auto;padding:22px 26px}
+header,.row,nav,.switch,.legend,.filters,.actions,.cardtop,.pair,.hint{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{background:#103147;color:white;border-radius:16px;padding:22px 26px}
+.brand{letter-spacing:2px;color:#7cdece;font-size:11px;font-weight:750}
+header .period{text-align:right;color:#d7e5ea;font-size:13px}
+header strong{display:block;font-size:15px;color:white}
+h1,h2,p,h3{margin:0}h1{font-size:clamp(23px,2.45vw,32px);line-height:1.22;margin:6px 0 2px;letter-spacing:-.7px}h2{font-size:19px;letter-spacing:-.25px}h3{font-size:16px}
+section,article{padding:17px 20px;background:white;border:1px solid var(--line);border-radius:13px;margin-top:14px}
+label{font-size:12px;color:#395469;font-weight:650;min-width:120px;flex:1}
+button,select{border:1px solid #c8d6df;border-radius:8px;color:var(--ink);background:white;font:inherit;font-size:13px;font-weight:560;cursor:pointer;min-height:38px;padding:8px 12px}
+select{display:block;width:100%;font-size:14px;margin-top:5px;max-width:100%;padding:7px 8px}
+button:hover{background:#eaf3f8}button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #2f80d1;outline-offset:3px}
+.filters{align-items:end;gap:14px}.filters label:nth-child(3),.filters label:nth-child(4){flex:1.32}.filters label:nth-child(5){flex:1.52}
+.cards{display:grid;grid-template-columns:repeat(var(--cols,3),1fr);gap:14px}
+article{border-top:4px solid var(--c);display:flex;flex-direction:column;padding:15px 18px;gap:10px}
+.cardtop{justify-content:unset}.cardtop span{font-size:13px;color:var(--sub)}
+.pair{justify-content:start;gap:8px 30px}
+.pair b{font-size:clamp(22px,2.25vw,29px);line-height:1.13;display:block;letter-spacing:-.5px}article small,.sub,.method,.caption,footer{color:var(--sub);font-size:13px}
+.pair small{display:block;font-weight:500;margin-top:2px}
+.status{display:inline-flex;align-items:center;gap:6px;border-radius:5px;font-size:12px;font-weight:650;padding:3px 7px;white-space:nowrap}
+.status:before{content:"";background:currentColor;width:7px;height:7px;border-radius:50%}
+.ok{color:#006453;background:#e3f5ef}.partial{color:#8a4c04;background:#fff1d6}.missing{color:#9a3232;background:#fde9e7}
+.coverage{margin-top:auto;border-top:1px solid var(--line);padding-top:9px;font-size:12.5px;color:var(--sub)}
+.coverage .row{margin-bottom:6px;gap:5px}.coverage .sub{font-size:12.5px}
+.notice{margin-top:12px;border-left:3px solid #cd8c27;background:#fff7e7;padding:10px 14px;border-radius:4px 8px 8px 4px;color:#724817;font-size:13px}
+.notice:empty{display:none}.switch{display:inline-flex;background:#edf3f6;padding:3px;border-radius:10px;gap:2px}.switch button{border:0;background:none;min-height:32px;padding:6px 12px;color:var(--sub)}
+.switch button[aria-pressed=true]{background:var(--ink);color:white}
+.legend{gap:16px;justify-content:start;font-size:13px;font-weight:650}
+.legend span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.sub{margin:5px 0 0}.plothead{margin:18px 0 4px}
+.scroll{overflow:auto;scrollbar-width:thin;max-width:100%}.plot{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;min-width:810px;padding:3px 2px}
+.group{text-align:center;font-size:13px;font-weight:650}.bars{display:flex;align-items:end;justify-content:center;gap:5px;height:163px;margin-bottom:6px;background:repeating-linear-gradient(0deg,#e8eef2 0 1px,transparent 1px 35px);border-bottom:1px solid #bdcdd6}
+.bar{position:relative;width:26%;max-width:40px;background:var(--c);border-radius:4px 4px 0 0}
+.bar.incomplete{background:repeating-linear-gradient(135deg,rgba(255,255,255,.24) 0 3px,transparent 3px 8px),var(--c)}
+.bar span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-weight:650;font-size:11px;line-height:1.5;white-space:nowrap;padding-bottom:2px}
+.bar.absent span{font-size:14px;color:#657b87}.caption{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px}
+.hint{justify-content:start;gap:5px}.stripe{width:15px;height:12px;border-radius:2px;display:inline-block;background:repeating-linear-gradient(135deg,#aabfca 0 3px,#5d7888 3px 6px)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;white-space:nowrap;margin:12px 0 2px}
+td,th{border-bottom:1px solid #e2ebef;padding:9px;text-align:right}
+th{font-size:12px;background:#f2f6f8;color:#365366}
+td:first-child,th:first-child{position:sticky;left:0;text-align:left;background:#f6f9fb;font-weight:650}
+tbody tr:hover td{background:#edf7f6}
+tr:last-child td{border:0}
+.mm{text-align:center;border-top:3px solid var(--c);font-size:13px;color:var(--c)}
+.start{border-left:1px solid #e0e9ef}
+.attention{color:#89500a;font-weight:650}.dim{color:#758795}
+summary{font-weight:680;cursor:pointer;font-size:16px}
+.actions{justify-content:start}.primary{color:white;background:var(--ink);border-color:var(--ink)}.primary:hover{background:#24506b}
+.method p{margin:9px 0 0;max-width:1050px}.method b{color:var(--ink)}
+#daysFilter{max-width:190px;margin:0}.dailybar{margin-top:12px}.dailybar span{color:var(--sub)}
+.scroll.long{max-height:505px}.long thead th{position:sticky;top:0;z-index:1}.long thead th:first-child{z-index:2}
+footer{margin:17px 3px;font-size:12px}.printTitle{display:none}
+@media(max-width:1080px){.filters label,.filters label:nth-child(n){flex:1 1 27%}.filters button{flex:1 1 27%}article{padding:13px}.pair{gap:8px 18px}.cards{gap:9px}main{padding:14px}.pair b{font-size:23px}.status{font-size:11.5px}.coverage .row{justify-content:start}}
+@media(max-width:780px){main{padding:10px}.cards{display:flex;flex-direction:column;gap:0}article{gap:8px;margin-top:10px}section{padding:14px;margin-top:10px}header{padding:18px}header .period{text-align:left}.filters{gap:10px}.filters label,.filters label:nth-child(n){flex:1 1 42%}.pair{gap:14px 32px}.legend{gap:10px;font-size:12px}.plot{min-width:780px}.switch button{font-size:12px;padding:6px 8px}.coverage .row{gap:10px}.coverage{padding-top:6px}.coverage .row{margin-bottom:3px}.switch{flex-wrap:nowrap}.actions{gap:6px}.actions button{padding:7px 9px}.hint{display:block}.brand{font-size:10px}}
+@media print{@page{size:A4 landscape;margin:8mm}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}body{background:white;font-size:11px}main{padding:0;max-width:none}header{padding:10px 14px}h1{font-size:20px}.filters,.actions,.switch,#daybox,.noPrint{display:none}.printTitle{display:block;margin:5px 0;font-size:12px}.cards{display:grid;gap:10px}section,article{margin-top:7px;padding:10px}.pair b{font-size:20px}.coverage,.sub,.caption,.coverage .sub,.notice{font-size:11px}.notice{padding:6px}.plothead{margin:5px 0 0}.bars{height:126px}.bar{height:calc(var(--h) * .74px)!important}.plot{min-width:0}.scroll{overflow:visible}.matrixBlock{break-before:page}.method{font-size:11px}td,th{padding:6px}section,article{break-inside:avoid}}
+@media screen and (max-width:820px){
+ .plot{grid-template-columns:1fr;gap:0;min-width:0;padding:0}.group{display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;text-align:left;border-bottom:1px solid var(--line);font-size:12px}
+ .bars{flex-direction:column;align-items:start;justify-content:center;gap:4px;height:auto;margin:0;padding:9px 0;flex:0 0 calc(100% - 78px);background:none;border-bottom:0;border-left:1px solid #cedce5}
+ .bar{height:9px!important;width:calc((100% - 49px) * var(--h) / 138);max-width:none;border-radius:0 3px 3px 0}
+ .bar span{left:100%;bottom:50%;transform:translateY(50%);padding:0 0 0 5px;font-size:10.5px}
+ .plothead{margin:21px 0 8px;gap:7px}
+}
+@media print{
+ main{zoom:.845;max-width:none}.cards{grid-template-columns:repeat(var(--cols),1fr)}footer{display:none}
+ section,article{padding:10px 14px}article{gap:6px}
+ .bars{height:118px}.bar{height:calc(var(--h) * .7px)!important}
+ .printTitle,.sub,.notice,.caption,.coverage,.coverage .sub{font-size:12px}
+ .plothead{margin-top:6px}.matrixBlock{margin-top:0}.method{display:none}.caption{margin-top:5px;padding-top:4px}
+ .printonly{display:block!important;margin-top:12px;font-size:13px}
+ .printonly p{margin-top:7px}td,th{padding:7px}
+}
+
+header{gap:14px;padding:20px 24px}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tools button{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;min-height:36px;font-weight:600;background:#20465e;color:#f6fcff;border-color:#47748b}
+.tools button:first-child{background:#b8f2e6;color:#103147;border-color:#b8f2e6}
+.tools button:hover{filter:brightness(1.1)}.tools button:first-child:hover{background:#d4f7ef}
+.tools button:focus-visible{outline-color:#aff6e5}
+.tools svg{height:16px;width:16px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8;fill:none}
+.tools small{font-size:12px}.tools [hidden],[hidden]{display:none!important}
+.period small{display:block;margin-top:4px;color:#b5deda;font-size:12px;letter-spacing:.3px}
+#loading{text-align:center;padding:45px 18px;font-size:16px}#loading p{margin-bottom:12px}
+#window{padding:10px 0 0;justify-content:flex-end}#window select{max-width:260px;margin:0}
+#window label{flex:none}.flash{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 19px;border-radius:8px;color:white;background:#103147;z-index:3;box-shadow:0 4px 16px #102e4626;width:max-content;max-width:90%}.flash:empty{display:none}
+@media screen and (min-width:1041px){.period{margin-left:auto}.tools{margin-left:10px}}
+@media screen and (max-width:1040px){header{padding:18px}.tools{width:100%}}
+@media screen and (max-width:550px){.tools button{flex:auto;justify-content:center;font-size:12px;padding:8px 6px}.tools{gap:6px}header{padding:16px;gap:10px}header .period{font-size:12px}.period strong{font-size:14px}.period small{display:none}#window{justify-content:start}.pair{flex-wrap:wrap}}
+@media print{.tools,.flash,#window,.period small{display:none!important}header{padding:10px 14px}}
+</style></head>
+<body>
+<main id="loading" aria-live="polite"><p id="message">Cargando el tablero de Última Milla…</p><noscript>Activá JavaScript para consultar el tablero.</noscript><button id="retry" hidden>Volver a intentar</button></main>
+<main id="dashboard" hidden>
+<header>
+ <div><div class="brand">ENTREGAR &nbsp; / &nbsp; ÚLTIMA MILLA</div><h1>Volumen por día de semana</h1></div>
+ <div class="period"><strong id="range"></strong>Control de Gestión &nbsp; · &nbsp; <span id="cut"></span><small id="viewMode">Solo lectura</small></div>
+ <div class="tools">
+  <button id="share" title="Copiar el enlace con los filtros actuales"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .1l3-3a5 5 0 0 0-7.1-7l-1.6 1.6M14 11a5 5 0 0 0-7-.1l-3 3a5 5 0 0 0 7.1 7l1.6-1.6"/></svg>Copiar enlace</button>
+  <button id="download" title="Guardar una copia del tablero para abrir sin conexión"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Descargar HTML</button>
+ </div>
+</header>
+<div class="row" id="window" hidden><label for="periodEnd">Comparar tres meses hasta</label><select id="periodEnd"></select></div>
+<section class="filters">
+<label>Service Center<select id="sc"></select></label>
+<label>Facility<select id="fac"></select></label>
+<label>Vehículo<select id="veh"></select></label>
+<label>Quincena<select id="q"><option value="1">Primera · 1 al 15</option><option value="2">Segunda · 16 al cierre</option><option value="0">Ambas · disponible</option></select></label>
+<label>Medida de paquetes<select id="metric"><option value="5">Total de operaciones</option><option value="6">Envíos despachados</option></select></label>
+<button id="reset">Restablecer</button></section>
+<div class="printTitle" id="printTitle"></div>
+<div id="cards" class="cards" aria-live="polite"></div><div id="notice" class="notice"></div>
+<section><div class="row"><h2>Comparación mensual</h2><div class="switch"><button id="avg" aria-pressed="true">Promedio por día activo</button><button id="total" aria-pressed="false">Total acumulado</button></div></div>
+<p class="sub" id="info"></p><div id="charts"></div>
+<div class="caption hint"><i class="stripe"></i> Barras rayadas y asteriscos indican cobertura parcial. El guion indica que falta una base de cálculo. La tabla muestra los valores sin abreviar.</div>
+</section>
+<section class="matrixBlock"><div class="row"><h2>Detalle por día de semana</h2><div class="actions"><button id="showdays">Ver fechas</button><button id="print">Imprimir / PDF</button></div></div>
+<p class="sub" id="caption"></p><div class="scroll" id="matrix"></div></section>
+<section id="daybox"><details id="daypanel"><summary>Detalle diario y descarga</summary>
+<div class="row dailybar"><select id="daysFilter" aria-label="Día de semana"><option value="7">Todos los días</option></select>
+<div class="actions"><button id="csv" class="primary">Descargar CSV diario</button></div></div>
+<p class="sub" id="explain"></p><div class="scroll long" id="daily"></div></details></section>
+<section><div class="row"><h2>Control de calidad</h2><span class="sub">Según los filtros seleccionados</span></div>
+<div class="scroll" id="quality"></div><p class="sub" id="qualityNote"></p>
+<details id="method" class="method" style="margin-top:15px"><summary>Fuentes y criterios de cálculo</summary>
+<p><b>Viajes.</b> Cada ruta se cuenta una sola vez. Los datos se agrupan por fecha, Service Center, facility y tipo de vehículo antes de publicarse. El listado de rutas se conserva por separado.</p>
+<p><b>Paquetes.</b> El total de operaciones proviene de los registros de ruta y de los controles complementarios en Metabase. Los envíos despachados corresponden al reporte operativo. Un guion indica que falta información para calcular la medida.</p>
+<p><b>Promedios.</b> Para cada día de la semana se cuentan las fechas con viajes. Para paquetes solo se incluyen fechas que tienen al menos una ruta con la medida informada. Las tarjetas muestran los totales disponibles. Los faltantes no se estiman.</p>
+<p><b>Facility.</b> Los viajes sin facility confirmado cuentan en el total del centro. Podés verlos con el filtro «Sin confirmar». En Posadas se incorporaron las 89 asignaciones de octubre de 2026 validadas por ruta.</p>
+<p><b>Control de diciembre de 2026.</b> El 5 y el 12 de diciembre se recuperaron 59 viajes de Última Milla. Los 55 de Córdoba se agruparon en SCO1, dos de La Pampa en SSR1, uno de La Plata en SLA1 y uno de Mar del Plata en SMQ1. Para estas rutas el facility coincide con el centro.</p>
+<p><b>Cobertura.</b> Verde indica respaldo operativo y medidas completas para la selección. Amarillo señala datos parciales o asignaciones pendientes. Rojo advierte que falta una fuente de validación o una medida. Un día sin registros de la red no confirma que no se haya trabajado.</p>
+</details></section>
+<section class="printonly" style="display:none"><h3>Cómo leer el informe</h3>
+<p>Las tarjetas muestran totales. Cada promedio usa fechas con viajes y, para paquetes, aquellas con la medida informada. Se cuenta una vez cada ruta. Las rutas sin facility se incluyen en el total del centro.</p>
+<p id="printCoverage"></p>
+<p class="sub">Fuentes · Reportes operativos de Última Milla, registros de ruta y Metabase.</p></section>
+<footer>Última Milla &nbsp; / &nbsp; Control de Gestión &nbsp; · &nbsp; La primera quincena incluye los días 1 al 15. La segunda abarca del 16 al cierre disponible.</footer>
+<div id="flash" class="flash" role="status"></div>
+</main>
+<script type="application/json" id="snapshot"></script>
+<script>
+'use strict';
+const embedded=document.getElementById('snapshot').textContent;
+const pageTemplate=embedded?'':'<!doctype html>\n'+document.documentElement.outerHTML;
+const published='https://pedrorobbioarg-creator.github.io/Entregar/ultima-milla/';
+async function init(){
+ const data=embedded?JSON.parse(embedded):await fetch('datos.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw Error('Carga incompleta');return r.json()});
+ if(data.version!==1 || !data.dias || !Object.keys(data.dias).length)throw Error('Datos inválidos');
+const $=s=>document.getElementById(s), sc=$('sc'), fac=$('fac'), veh=$('veh'), q=$('q'), measure=$('metric'), filterDay=$('daysFilter');
+const week=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],colors=['#2f68b8','#008577','#c76c19'],unassigned='Sin confirmar';
+const intfmt=new Intl.NumberFormat('es-AR',{maximumFractionDigits:1}),fmt=n=>n==null?'—':intfmt.format(n);
+const names=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const iso=d=>d.toISOString().slice(0,10),ym=d=>d.slice(0,7),dateLabel=s=>s.split('-').reverse().join('/');
+const label=m=>names[+m.slice(5)-1];
+const fullLabel=m=>label(m)+' '+m.slice(0,4);
+const cal=[],db=[],monthIds=[],endMonth=$('periodEnd');
+for(let day=new Date(data.desde+'T00:00:00Z');day<=new Date(data.hasta+'T00:00:00Z');day.setUTCDate(day.getUTCDate()+1)){
+ const date=iso(day),month=ym(date),i=cal.length,rows=data.dias[date]||[];
+ if(!monthIds.includes(month))monthIds.push(month);
+ const d={i,date,month,short:date.slice(5).split('-').reverse().join('/'),num:day.getUTCDate(),w:(day.getUTCDay()+6)%7,q:day.getUTCDate()<=15?1:2,network:0,limited:data.parciales.includes(date),prelim:data.preliminares.includes(month)};
+ for(const r of rows){if(r.length!==14)throw Error('Fila incompleta');d.network+=r[3];db.push([i,...r])}
+ cal.push(d);
+}
+if(!db.length)throw Error('Sin registros');
+monthIds.slice(Math.min(2,monthIds.length-1)).forEach(m=>endMonth.add(new Option(fullLabel(m),m)));
+endMonth.value=monthIds.at(-1);$('window').hidden=monthIds.length<=3;
+$('cut').textContent='Corte al '+dateLabel(data.corte);
+const isQ=d=>!+q.value||d.q===+q.value;
+let mon=[],windowIds=[];
+const inQ=i=>windowIds.includes(cal[i].month)&&isQ(cal[i]);
+const rangeLabel=d=>d.num+' '+label(d.month).slice(0,3).toLowerCase();
+function periodWindow(){
+ const last=monthIds.indexOf(endMonth.value);
+ windowIds=monthIds.slice(Math.max(0,last-2),last+1);
+ const dates=cal.filter(d=>windowIds.includes(d.month)),start=dates[0],end=dates.at(-1);
+ const across=start.date.slice(0,4)!==end.date.slice(0,4);
+ $('range').textContent=rangeLabel(start)+(across?' '+start.date.slice(0,4):'')+' – '+rangeLabel(end)+' '+end.date.slice(0,4);
+ const available=windowIds.filter(m=>dates.some(d=>d.month===m&&isQ(d)));
+ mon=available.map(across?fullLabel:label);periods=available.map((_,i)=>i);
+ return available;
+}
+const sum=(a,k)=>a.reduce((v,x)=>v+x[k],0),tr=(arr,t='td')=>'<tr>'+arr.map(e=>'<'+t+'>'+e+'</'+t+'>').join('')+'</tr>';
+const table=(h,b)=>'<table><thead>'+tr(h,'th')+'</thead><tbody>'+b+'</tbody></table>';
+const groupOf=new Map(db.filter(r=>r[2]!==unassigned).map(r=>[r[2],r[1]]));
+const unique=(rows,i)=>[...new Set(rows.map(r=>r[i]))].sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
+function selectList(el,vals){let old=el.value;el.replaceChildren(new Option('Todos',''),...vals.map(t=>new Option(t,t)));el.value=vals.includes(old)?old:''}
+selectList(sc,unique(db,1));week.forEach((w,i)=>filterDay.add(new Option(w,i)));
+let avg=true,visible=[],bydate=[],periods=[],k=5,metricTitle='',chosen='',scope=[];
+function refresh(){
+ k=+measure.value;metricTitle=k===5?'Operaciones':'Envíos despachados';
+ let pool=db.filter(r=>!sc.value||sc.value===r[1]);selectList(fac,unique(pool,2));
+ let facilityRows=pool.filter(r=>!fac.value||fac.value===r[2]);selectList(veh,unique(facilityRows,3));
+ visible=facilityRows.filter(r=>inQ(r[0])&&(!veh.value||veh.value===r[3]));
+ let center=fac.value&&fac.value!==unassigned?groupOf.get(fac.value):sc.value;
+ const months=periodWindow();
+ const keys=['n','op','disp','opN','dispN','pending','shift','added','disagree','mb','review'];
+ let days=cal.map(d=>({...d,possible:0,...Object.fromEntries(keys.map(key=>[key,0]))}));
+ for(const r of visible){
+  let d=days[r[0]];
+  keys.forEach((key,index)=>{d[key]+=r[index+4]});
+ }
+ if(fac.value&&fac.value!==unassigned)for(const r of db)if(r[1]===center&&r[9]&&(!veh.value||r[3]===veh.value))days[r[0]].possible+=r[9];
+ bydate=days.filter(d=>inQ(d.i));scope=months.map(m=>bydate.filter(d=>d.month===m));
+ let stats=scope.map(a=>week.map((_,w)=>calc(a.filter(d=>d.w===w))));
+ chosen=[sc.value||'Toda la red',fac.value||'Todos los facilities',veh.value||'Todos los vehículos',q.options[q.selectedIndex].text,metricTitle,avg?'Promedio por día activo':'Total acumulado'].join(' · ');
+ $('printTitle').textContent=chosen;
+ $('avg').setAttribute('aria-pressed',String(avg));$('total').setAttribute('aria-pressed',String(!avg));
+ if(!scope.length){
+  for(const id of ['cards','charts','matrix','daily','quality','qualityNote','info','caption','explain','printCoverage'])$(id).replaceChildren();
+  $('notice').textContent='La quincena seleccionada queda fuera del período disponible.';$('csv').disabled=true;return;
+ }
+ $('csv').disabled=false;renderCards();draw(stats);matrix(stats);daily();quality();
+}
+function calc(a){
+ const n=sum(a,'n'),p=sum(a,k===5?'op':'disp'),pn=sum(a,k===5?'opN':'dispN'),active=a.filter(d=>d.n).length,covered=a.filter(d=>d[k===5?'opN':'dispN']).length,net=a.filter(d=>d.network).length,possible=sum(a,'possible');
+ const trip=n||(!possible&&net&&a.every(d=>!d.prelim||(d.network&&!d.limited))?0:null);
+ const num=avg?(active?n/active:null):trip;
+ const pack=pn?(avg?p/covered:p):null;
+ return {n,p,pn,num,pack,trip,active,covered,net,possible,pending:sum(a,'pending'),missing:a.length-net,limited:a.some(d=>d.limited),dates:a.length};
+}
+function partial(s,idx){return !!(s.limited||s.possible||s.missing||(idx===1&&s.pn<s.n))}
+function renderCards(){
+ $('cards').style.setProperty('--cols',periods.length);
+ $('cards').innerHTML=scope.map((a,m)=>{
+  const s=calc(a),span=a[0].num+' al '+a.at(-1).num;
+ const [state,txt]=a[0].prelim?['missing','Falta el reporte operativo']:(!s.net||s.n&&!s.pn)?['missing','Sin datos de paquetes']:s.n===0?['partial',s.possible?'Sin confirmar':'Sin viajes registrados']:(s.pn<s.n||s.possible||s.pending||s.missing||s.limited)?['partial','Cobertura parcial']:['ok','Datos completos'];
+  return '<article style="--c:'+colors[m]+'"><div class="cardtop"><h3>'+mon[m]+'</h3><span>'+span+'</span></div><div class="pair"><div><b>'+fmt(s.trip)+(s.possible&&s.n?'*':'')+'</b><small>Viajes</small></div><div><b>'+fmt(s.pn?s.p:null)+(s.pn&&s.pn<s.n?'*':'')+'</b><small>'+metricTitle+'</small></div></div><div class="coverage"><div class="row"><span class="status '+state+'">'+txt+'</span><span>'+s.active+' días activos de '+s.dates+'</span></div>'+(s.n?fmt(s.pn)+' de '+fmt(s.n)+' rutas con '+(k===5?'operaciones informadas':'despachos informados'):'Sin rutas identificadas para el filtro')+'<br>'+(s.possible?fmt(s.possible)+' del centro sin facility confirmado':s.pending?fmt(s.pending)+' rutas sin facility confirmado':a[0].prelim?'Pendiente de verificación operativa':'Sin asignaciones pendientes en el filtro')+'</div></article>'
+ }).join('');
+ const notes=[],pending=scope.filter(a=>a[0].prelim);
+ for(const a of pending){
+  const m=scope.indexOf(a),noDisp=k===6&&!sum(a,'dispN');
+  notes.push('<b>'+mon[m]+' es preliminar.</b>'+(noDisp?' Faltan los despachos de ese mes.':''));
+ }
+ const limited=bydate.filter(d=>d.limited),missing=bydate.filter(d=>!d.network);
+ if(limited.length){
+  const num=sum(limited,'mb'),onlyMB=num&&num===sum(limited,'n');
+  notes.push('Cobertura parcial el '+limited.map(d=>d.short).join(' y el ')+'.');
+  if(num)notes.push('Metabase aporta '+fmt(num)+(num===1?' viaje':' viajes')+(onlyMB&&sum(limited,'opN')?' y '+fmt(sum(limited,'op'))+' operaciones':'')+' para esta selección.');
+  else if(!sum(limited,'n'))notes.push('Sin datos para el filtro en esas fechas.');
+  if((fac.value==='SCO1'||sc.value==='SCO1')&&limited.some(d=>d.month==='2026-12'&&d.mb))notes.push('Los viajes recuperados de Córdoba se agrupan en SCO1.');
+ }
+ if(missing.length)notes.push('Sin registros en la red el '+missing.map(d=>d.short).join(', ')+'.');
+ if(fac.value==='SPS1'&&!veh.value){
+  const oct=bydate.find(d=>d.date==='2026-10-10'),nov=bydate.find(d=>d.date==='2026-11-14');
+  if(oct?.n&&!oct.opN&&oct.dispN)notes.push('<br><b>Posadas.</b> El 10/10 hubo '+fmt(oct.n)+' viajes y '+fmt(oct.disp)+' envíos despachados, sin operaciones informadas.'+(nov?.n?' El 14/11 hubo '+fmt(nov.n)+' viajes.':''));
+ }
+ $('notice').innerHTML=notes.join(' ');
+ $('printCoverage').textContent=bydate.some(d=>d.limited&&d.month==='2026-12')?'En diciembre de 2026 se recuperaron 59 viajes de Metabase. Se asignaron 55 a SCO1, dos a SSR1, uno a SLA1 y uno a SMQ1. Los sábados 5 y 12 tienen cobertura parcial.':'Un día sin registros de la red no confirma que no se haya trabajado.';
+}
+function draw(stats){
+ $('info').textContent=(avg?'Promedio de las fechas con viajes. Para paquetes se usan solo días con la medida informada.':'Suma de los registros disponibles en cada día de semana.')+' Las tarjetas muestran totales.'+(k===5?' Los logs incompletos pueden reducir el volumen de operaciones.':' Los despachos se toman del reporte operativo.');
+ const key='<div class="legend">'+periods.map(m=>'<span style="--c:'+colors[m]+'">'+mon[m]+'</span>').join('')+'</div>';
+ $('charts').innerHTML=['num','pack'].map((field,i)=>{
+  let max=Math.max(1,...stats.flatMap(month=>month.map(s=>s[field]||0)));
+  return '<div class="row plothead"><h3>'+(i?metricTitle:'Viajes')+'</h3>'+key+'</div><div class="scroll"><div class="plot">'+week.map((day,w)=>'<div class="group"><div class="bars">'+periods.map(m=>{
+   let s=stats[m][w],v=s[field],inc=partial(s,i),h=v==null?0:Math.max(v?2:0,138*v/max);
+   let label=v>=1000?fmt(v/1000)+'k':fmt(v),hint=mon[m]+' · '+day+' · '+fmt(v)+' · '+(i?s.covered:s.active)+' de '+s.dates+' fechas con registros'+(inc?' · Parcial':'');
+   return '<div class="bar '+(v==null?'absent':inc?'incomplete':'')+'" style="--c:'+colors[m]+';--h:'+h+';height:'+h+'px" title="'+hint+'" aria-label="'+hint+'"><span>'+label+'</span></div>'
+  }).join('')+'</div>'+day+'</div>').join('')+'</div></div>'
+ }).join('');
+}
+function matrix(stats){
+ const cell=(s,i)=>{let x=i?s.pack:s.num;return x==null?'<td class="dim">—</td>':'<td'+(partial(s,i)?' class="attention"':'')+'>'+fmt(x)+(partial(s,i)?'*':'')+'</td>'};
+ $('caption').textContent=(avg?'Promedios por día activo. ':'Totales disponibles. ')+'Días = días con viajes / días del calendario. El asterisco señala que faltan fechas, medidas o asignaciones en la selección.';
+ $('matrix').innerHTML='<table><thead><tr><th></th>'+periods.map(m=>'<th colspan="3" class="mm" style="--c:'+colors[m]+'">'+mon[m]+'</th>').join('')+'</tr>'+tr(['Día',...periods.flatMap(()=>['Días','Viajes',k===5?'Operaciones':'Despachos'])],'th')+'</thead><tbody>'+week.map((d,w)=>'<tr><td>'+d+'</td>'+periods.map(m=>{let s=stats[m][w];return '<td class="start" title="'+s.covered+' fechas con la medida de paquetes y '+s.net+' con actividad de red">'+s.active+' / '+s.dates+'</td>'+cell(s,0)+cell(s,1)}).join('')+'</tr>').join('')+'</tbody></table>';
+}
+function quality(){
+ $('quality').innerHTML=table(['Mes','Viajes','Sin log','Fecha corregida','Facility pendiente','Operaciones','Despachos','Medidas distintas'],scope.map((a,m)=>{
+  const s=calc(a);return tr([mon[m],fmt(s.trip),fmt(sum(a,'added')),a[0].prelim?'—':fmt(sum(a,'shift')),fmt(s.pending+s.possible),sum(a,'opN')?fmt(sum(a,'op')):'—',sum(a,'dispN')?fmt(sum(a,'disp')):'—',a[0].prelim||!sum(a,'opN')?'—':fmt(sum(a,'disagree'))])
+ }).join(''));
+ $('qualityNote').textContent='«Sin log» cuenta las rutas recuperadas del operativo o de Metabase. «Medidas distintas» cuenta las rutas cuyos despachos y operaciones difieren.'+(fac.value&&fac.value!==unassigned?' «Facility pendiente» muestra rutas del centro sin asignación, excluidas de este facility.':' Los viajes pendientes de facility están incluidos en los totales del centro.');
+ const review=sum(bydate,'review');
+ if(review)$('qualityNote').textContent+=' '+(review===1?'Hay un viaje con resultados pendientes de validación.':'Hay '+fmt(review)+' viajes con resultados pendientes de validación.');
+}
+const dayMatch=d=>+filterDay.value===7||+filterDay.value===d.w;
+const dayCount=d=>d.network&&(d.n||(!d.possible&&!d.limited))?d.n:null;
+function dailyState(d){
+ if(!d.network)return 'Sin datos de red';
+ if(d.limited)return d.n?'Metabase · Cobertura parcial':'Sin datos para el filtro · Cobertura parcial';
+ if(!d.n)return d.possible?'Facility por confirmar':d.prelim?'Sin coincidencias en logs':'Sin viajes registrados';
+ let t=[];if(d.prelim)t.push('Solo logs');if(d.added)t.push(d.added===d.n?'Sin log':'Log parcial');if(d.possible||d.pending)t.push('Facility pendiente');if(d.shift)t.push('Fecha corregida');return t.join(' · ')||'Con operativo y log';
+}
+function daily(){
+ let a=bydate.filter(dayMatch);
+ $('explain').textContent='El CSV incluye ambas medidas y respeta los filtros y el día de la semana seleccionado. '+fmt(sum(a,'n'))+' rutas.';
+ $('daily').innerHTML=table(['Fecha','Día','Viajes','Operaciones','Despachos','Rutas sin log','Estado'],a.map(d=>tr([d.short,week[d.w],fmt(dayCount(d)),fmt(d.opN?d.op:null),fmt(d.dispN?d.disp:null),fmt(dayCount(d)==null?null:d.added),dailyState(d)])).join(''));
+}
+function exportData(){
+ let a=[['Fecha','Día','Viajes','Total de operaciones','Envíos despachados','Rutas con operaciones informadas','Rutas con despachos informados','Rutas del centro pendientes de facility','Estado'],...bydate.filter(dayMatch).map(d=>[d.date,week[d.w],dayCount(d),d.opN?d.op:null,d.dispN?d.disp:null,dayCount(d)!=null?d.opN:null,dayCount(d)!=null?d.dispN:null,dayCount(d)!=null?d.pending+d.possible:null,dailyState(d)])];
+ let csv=a.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(';')).join('\r\n');
+ let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['\ufeff',csv],{type:'text/csv;charset=utf-8'}));link.download=['UM','Diario',sc.value,fac.value,veh.value,+q.value?'Q'+q.value:'Ambas',week[+filterDay.value]].filter(Boolean).join('-')+'.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),2000)
+}
+for(const el of [sc,fac,veh,q,measure])el.onchange=refresh;
+$('avg').onclick=()=>{avg=true;refresh()};$('total').onclick=()=>{avg=false;refresh()};
+$('reset').onclick=()=>{endMonth.value=monthIds.at(-1);sc.value=fac.value=veh.value='';q.value='1';measure.value='5';filterDay.value='7';avg=true;refresh()};
+filterDay.onchange=daily;$('showdays').onclick=()=>{$('daypanel').open=true;$('daybox').scrollIntoView({behavior:'smooth'})};
+$('csv').onclick=exportData;$('print').onclick=()=>window.print();
+endMonth.onchange=refresh;
+const pass=[sc,fac,veh,q,measure,filterDay,endMonth];
+function viewParams(){
+ const params=new URLSearchParams();
+ for(const e of pass){
+  const defaultValue=({q:'1',metric:'5',daysFilter:'7',periodEnd:monthIds.at(-1)})[e.id]||'';
+  if(e.value!==defaultValue)params.set(e.id,e.value);
+ }
+ if(!avg)params.set('vista','total');
+ if($('daypanel').open)params.set('detalle','1');
+ return params.toString();
+}
+function applyView(view){
+ const p=new URLSearchParams(view);
+ refresh();
+ for(const e of pass){
+  if(p.has(e.id)&&[...e.options].some(o=>o.value===p.get(e.id))){
+   e.value=p.get(e.id);if(e===sc||e===fac)refresh();
+  }
+ }
+ avg=p.get('vista')!=='total';$('daypanel').open=p.get('detalle')==='1';refresh();
+}
+let timer;
+function notify(msg){
+ clearTimeout(timer);$('flash').textContent=msg;timer=setTimeout(()=>$('flash').textContent='',3200);
+}
+$('share').onclick=async()=>{
+ const hash=viewParams(),url=published+(hash?'#'+hash:'');
+ try{await navigator.clipboard.writeText(url);notify(hash?'Enlace con filtros copiado':'Enlace copiado')}catch{window.prompt('Copiá el enlace al tablero',url)}
+};
+$('download').onclick=()=>{
+ const json=JSON.stringify({...data,vista:viewParams()}).replace(/</g,'\\u003c');
+ const markup=pageTemplate.replace('id="snapshot"></scr'+ 'ipt' + '>',()=> 'id="snapshot">'+json+'</scr'+'ipt' + '>');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([markup],{type:'text/html;charset=utf-8'}));a.download='Ultima-Milla-'+data.hasta+'.html';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+ notify('Copia sin conexión con todos los datos agrupados y la vista seleccionada.');
+};
+if(embedded){$('download').hidden=true;$('viewMode').textContent='Copia sin conexión · Solo lectura'}
+applyView(location.hash.slice(1)||data.vista||'');
+$('loading').hidden=true;$('dashboard').hidden=false;
+}
+init().catch(err=>{
+ console.error(err);
+ document.getElementById('message').textContent='No se pudo cargar el tablero. Verificá la conexión y volvé a intentarlo.';
+ const button=document.getElementById('retry');button.hidden=false;button.onclick=()=>location.reload();
+});
+</script></body></html>
