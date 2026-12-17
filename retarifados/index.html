@@ -171,6 +171,13 @@
   .client-table-scroll thead th:nth-child(2){width:16%}
   .client-table-scroll td[data-label],.client-table-scroll tfoot td[data-label]{padding-inline:6px;font-size:12px}
 }
+  .chart-panel .panel-head{flex-wrap:wrap;align-items:center;gap:10px}
+  .chart-panel .panel-head>div:first-child{flex:1 1 330px}
+  #scale-switch[hidden]{display:none}
+  #right-axis.compressed{position:relative}
+  #right-axis.compressed::after{content:"//";position:absolute;top:12.5%;font-size:13px;font-weight:800;left:2px}
+  #peaks{font-size:12px;font-weight:700;fill:#125a53;stroke:#fffefb;stroke-width:4px;paint-order:stroke}
+  @media(max-width:720px){#scale-switch{width:100%;height:42px}#scale-switch button{flex:1}}
 </style>
 </head>
 <body>
@@ -246,9 +253,14 @@
       <div class="mobile-days"><div class="mobile-head"><span>Día</span><span>Ingresos</span><span>Retarifados</span><span>%</span></div><div id="mobile-rows"></div></div>
     </div>
   </section>
-  <article class="panel chart-panel"><div class="panel-head"><div><h2>Ingresos y retarifados por día</h2><p id="chart-note">Cada eje tiene su propia escala. Seleccioná un día para ver el detalle.</p></div></div>
+  <article class="panel chart-panel"><div class="panel-head"><div><h2>Ingresos y retarifados por día</h2><p id="chart-note"></p></div>
+      <div class="segment" role="group" id="scale-switch" aria-label="Escala de retarifados" hidden>
+        <button id="scale-focus" type="button" aria-pressed="true">Ver variaciones</button>
+        <button id="scale-linear" type="button" aria-pressed="false">Escala lineal</button>
+      </div>
+    </div>
       <div class="series-key"><span><i class="column-key"></i>Ingresos a depósito · eje izquierdo</span><span><i class="line-key"></i>Retarifados · eje derecho</span></div>
-      <div class="graph"><div class="count-axis" id="yaxis" aria-hidden="true"></div><div class="plot-scroll"><div id="plot"><div class="grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="bars" role="group" aria-label="Seleccionar un día para ver ingresos y retarifados"></div><svg id="trend" aria-hidden="true" preserveAspectRatio="none"><polyline class="trend-halo" fill="none"></polyline><polyline class="trend-line" fill="none"></polyline><g id="trend-points"></g></svg><div id="xaxis" aria-hidden="true"></div></div></div><div class="count-axis" id="right-axis" aria-hidden="true"></div></div>
+      <div class="graph"><div class="count-axis" id="yaxis" aria-hidden="true"></div><div class="plot-scroll"><div id="plot"><div class="grid" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><div id="bars" role="group" aria-label="Seleccionar un día para ver ingresos y retarifados"></div><svg id="trend" aria-hidden="true" preserveAspectRatio="none"><polyline class="trend-halo" fill="none"></polyline><polyline class="trend-line" fill="none"></polyline><g id="trend-points"></g><g id="peaks"></g></svg><div id="xaxis" aria-hidden="true"></div></div></div><div class="count-axis" id="right-axis" aria-hidden="true"></div></div>
       <div class="chart-foot" id="chart-foot"></div>
   </article>
   <details class="method"><summary>Cómo se calculan los indicadores</summary><div>
@@ -364,7 +376,17 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
   const clients = Object.entries(data.clientes).sort((a,b) => a[1].localeCompare(b[1],"es"));
   const state = {client:"todos",measure:"by-client",selected:data.hasta,from:data.desde,to:data.hasta};
   let daily = [];
-  let trendMax = 4;
+  let trendMax = 4, focusLimit = 0, focusEnabled = true;
+  for(const id of ["scale-focus","scale-linear"]) $(id).onclick=()=>{
+    focusEnabled=id==="scale-focus";
+    drawChart();
+  };
+  function trendPosition(value) {
+    if (!focusLimit) return value/trendMax;
+    // El último cuarto del eje derecho absorbe los picos sin recortar valores.
+    return value<=focusLimit ? .75*value/focusLimit :
+      .75+.25*(value-focusLimit)/(trendMax-focusLimit);
+  }
   let expandedDay = null;
   for (const id of ["from","to"]) {
     $(id).min=data.desde; $(id).max=data.hasta; $(id).value=state[id];
@@ -451,7 +473,7 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
     if (!width || !height || !daily.length) return;
     const pad=4;
     trend.setAttribute("viewBox",`0 0 ${width} ${height+2*pad}`);
-    const points=daily.map((day,i)=>[(i+.5)*width/daily.length, pad+height*(1-day.unique/trendMax)]);
+    const points=daily.map((day,i)=>[(i+.5)*width/daily.length, pad+height*(1-trendPosition(day.unique))]);
     const polyline=points.map(point=>point.join(",")).join(" ");
     for (const line of trend.querySelectorAll("polyline")) line.setAttribute("points",polyline);
     const radius=Math.min(3.1,width/daily.length/4);
@@ -462,14 +484,45 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
       dots.append(dot);
     }
     $("trend-points").replaceChildren(dots);
+    const peaks=document.createDocumentFragment(), occupied=[];
+    if(focusLimit) {
+      const indexes=daily.map((d,i)=>i).filter(i=>daily[i].unique>focusLimit)
+        .sort((i,j)=>daily[j].unique-daily[i].unique);
+      for (const i of indexes) {
+        const [x,y]=points[i], side=x>width/2?-1:1;
+        const center=x+side*26;
+        if(occupied.some(v=>Math.abs(v-center)<54)) continue;
+        const tag=document.createElementNS("http://www.w3.org/2000/svg","text");
+        tag.setAttribute("text-anchor",side<0?"end":"start");
+        tag.setAttribute("x",x+side*7);
+        tag.setAttribute("y",Math.max(15,y+4));
+        tag.textContent=num.format(daily[i].unique);
+        peaks.append(tag);
+        occupied.push(center);
+      }
+    }
+    $("peaks").replaceChildren(peaks);
   }
   function drawChart() {
     const incomeMax=ceiling(daily.reduce((max,d)=>Math.max(max,d.income),0));
     trendMax=ceiling(daily.reduce((max,d)=>Math.max(max,d.unique),0));
     const bars=$("bars"), axis=$("xaxis");
-    for (const [id,max] of [["yaxis",incomeMax],["right-axis",trendMax]]) {
-      $(id).replaceChildren(...[4,3,2,1,0].map(i=>element("span",num.format(max*i/4))));
-    }
+    const counts=daily.map(d=>d.unique).filter(n=>n>0).sort((a,b)=>a-b);
+    const typical=counts[Math.floor((counts.length-1)*.9)] || 1;
+    const limit=3*ceiling(1.8*typical)/4;
+    const hasPeaks=counts.length>=4 && counts.at(-1)>2*limit;
+    focusLimit=hasPeaks && focusEnabled ? limit : 0;
+    $("scale-switch").hidden=!hasPeaks;
+    setPressed("scale-focus",focusEnabled);
+    setPressed("scale-linear",!focusEnabled);
+    $("right-axis").classList.toggle("compressed",!!focusLimit);
+    label("chart-note",focusLimit ?
+      "El eje derecho comprime los valores por encima de "+num.format(focusLimit)+" para mostrar mejor las variaciones diarias." :
+      "Cada eje tiene su propia escala. Seleccioná un día para ver el detalle.");
+    const ticksY=[4,3,2,1,0];
+    $("yaxis").replaceChildren(...ticksY.map(i=>element("span",num.format(incomeMax*i/4))));
+    $("right-axis").replaceChildren(...ticksY.map(i=>element("span",
+      num.format(focusLimit && i<4 ? focusLimit*i/3 : trendMax*i/4))));
     bars.replaceChildren();axis.replaceChildren();
     $("plot").style.setProperty("--days", daily.length);
     $("plot").style.setProperty("--plot-min-width", daily.length * 7 + "px");
