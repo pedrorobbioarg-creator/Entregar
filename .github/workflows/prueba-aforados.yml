@@ -1,0 +1,24 @@
+name: Extracción puntual de aforados
+on:
+  push:
+    branches: ['prueba/aforados-20261217']
+    paths: ['aforados/prueba.py']
+permissions:
+  contents: read
+concurrency:
+  group: prueba-aforados-20261217
+  cancel-in-progress: false
+jobs:
+  extraer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Consultar Activity y guardar la prueba privada
+        env:
+          ACTIVITY_USER: ${{ secrets.ACTIVITY_USER }}
+          ACTIVITY_PASS: ${{ secrets.ACTIVITY_PASS }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: python3 -m aforados.prueba
