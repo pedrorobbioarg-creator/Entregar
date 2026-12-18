@@ -70,11 +70,39 @@ def extraer(api, inicio, fin):
         cursor = siguiente
 
 
+def control(api):
+    # Comparar ventanas breves en hora local y UTC sin publicar campos del log.
+    inicio, fin = VENTANAS[1]
+    muestras = {}
+    for base in (inicio, inicio.astimezone(timezone.utc)):
+        desde = base.replace(tzinfo=None)
+        for minuto in range(0, 6, 2):
+            a = desde + timedelta(minutes=minuto)
+            b = a + timedelta(minutes=2)
+            for r in api.consultar(a,b):
+                stamp = datetime.fromisoformat(r["creation_date"].replace("Z", "+00:00"))
+                if stamp.utcoffset() is None:
+                    raise ValueError("Falta zona horaria")
+                if inicio <= stamp.astimezone(AR) < fin:
+                    firma = sha256(json.dumps(r,sort_keys=True,separators=(",",":")).encode()).digest()
+                    muestras[firma] = r
+    motivos = Counter()
+    for r in muestras.values():
+        motivo = str(r.get("description","")).strip().casefold()
+        if "afor" in motivo:
+            motivos[motivo if motivo in ("aforado","aforado de envío","aforado de envio","aforo") else "otra variante"] += 1
+    print("Descripciones de aforo en la muestra:", dict(motivos), flush=True)
+    class Muestra:
+        def consultar(self, a, b):
+            return muestras.values()
+    return list(extraer(Muestra(),inicio,fin))
+
+
 def main():
     api = Actividad()
-    filas = [f for a,b in VENTANAS for f in extraer(api,a,b)]
+    filas = control(api)
     if not filas:
-        sys.exit("Sin registros AFORADO en las dos ventanas. Revisar filtro.")
+        sys.exit("Sin registros AFORADO en el control. Revisar filtro.")
     n = post(SUPABASE+"aforados_prueba_20261217", {"p_filas":filas}, cabeceras_supabase())
     if n != len(filas):
         sys.exit("Conteo de recepción distinto del enviado")
