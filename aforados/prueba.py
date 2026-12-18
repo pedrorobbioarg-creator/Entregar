@@ -38,43 +38,23 @@ from retarifados.cierre import METABASE,secreto
 def cargar(tipo,filas):
     return post(SUPABASE+"analisis_ingesta_dic",dict(tipo=tipo,filas=filas),cabeceras_supabase(),180)
 
-def api_envios(cid):
-    sql="""select s.id,s.code,date(s.date_deposito),p.name,pc.code,z.name,s.price,s.kg,pc.localidad
-    from shipping s left join provincia p on p.id=s.provincia_id
-    left join postal_code pc on pc.id=s.postal_code_id left join zones z on z.id=pc.zone_id
-    where s.cliente_id=%d and s.date_deposito >= '2026-10-01' and s.date_deposito < '2026-12-18'
-    and s.code<>'' and s.id>%d order by s.id limit 1000"""
-    last=0
-    while True:
-        q={"database":2,"type":"native","native":{"query":sql%(cid,last),"template-tags":{}}}
-        res=post(METABASE,q,{"X-API-Key":secreto("METABASE_API_KEY")},240)
-        if res.get('status')!='completed' or res.get('data',{}).get('rows_truncated'):
-            raise ValueError("Metabase")
-        rows=res['data']['rows']
-        if not rows: break
-        lote=[]
-        for i,code,fecha,prov,cp,zona,p,kg,loc in rows:
-            if int(i)<=last: raise ValueError("paginacion")
-            last=int(i)
-            lote.append(dict(codigo=str(code).strip(),deposito=str(fecha)[:10],provincia=prov,cp=cp,zona=zona,precio=numero(p),kg=numero(kg),localidad=loc))
-        cargar("envios",lote)
-        if len(rows)<1000:break
-
-def movimientos(usuario):
+def movimientos(codigos):
     api=Actividad()
     inicio=datetime(2026,10,1)
     fin=datetime(2026,12,18)
     cursor=inicio
     vistos=Counter()
     while cursor<fin:
-        siguiente=min(cursor+timedelta(hours=4),fin)
+        siguiente=min(cursor+timedelta(hours=3),fin)
         lote=[]
         actuales=Counter()
         for r in api.consultar(cursor,siguiente):
             a=TIPOS.get(str(r.get('description','')).strip().casefold())
-            if not a:continue
+            if not a:
+                if 'afor' in str(r.get('description','')).casefold() and isinstance(r.get('fields'),dict) and texto(r['fields'].get('code')) in codigos: print("Variante de aforo sin clasificar",flush=True)
+                continue
             f=r.get('fields')
-            if not isinstance(f,dict) or (texto(f.get("cliente")) or "").casefold()!=usuario:continue
+            if not isinstance(f,dict) or texto(f.get('code')) not in codigos:continue
             stamp=datetime.fromisoformat(r["creation_date"].replace("Z","+00:00"))
             if stamp.utcoffset() is None:raise ValueError("Fecha")
             fecha=stamp.astimezone(timezone.utc).replace(tzinfo=None)
@@ -94,17 +74,10 @@ def movimientos(usuario):
         if cursor.day==1 and cursor.hour==0: print('Mes consultado',flush=True)
 
 def main():
-    cfg=cargar("config",[])
-    fallo=False
-    try:
-        api_envios(int(cfg['id']))
-        print('Geografía consultada',flush=True)
-    except Exception as exc:
-        print('Error en Metabase',type(exc).__name__,getattr(exc,'code',''),flush=True)
-        fallo=True
-    movimientos(cfg['usuario'].casefold())
-    print('Eventos consultados',flush=True)
-    if fallo:sys.exit("Revisar geografía")
+    codigos=set(post(SUPABASE+"control_codigos_oct_dic",{},cabeceras_supabase()))
+    if not codigos:raise ValueError("Sin universo")
+    movimientos(codigos)
+    print("Control por código finalizado",flush=True)
 
 if __name__ == "__main__":
     try:
