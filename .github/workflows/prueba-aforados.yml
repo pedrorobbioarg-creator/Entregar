@@ -11,7 +11,7 @@ concurrency:
 jobs:
   extraer:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,5 +20,6 @@ jobs:
         env:
           ACTIVITY_USER: ${{ secrets.ACTIVITY_USER }}
           ACTIVITY_PASS: ${{ secrets.ACTIVITY_PASS }}
+          METABASE_API_KEY: ${{ secrets.METABASE_API_KEY }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: python3 -m aforados.prueba
