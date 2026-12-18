@@ -38,7 +38,7 @@ from unicodedata import normalize,combining
 from collections import defaultdict
 
 def rpc(tipo,filas):
-    return post(SUPABASE+"validar_ajustes_oct_dic",{"p_tipo":tipo,"p_lote":filas},cabeceras_supabase(),180)
+    return post(SUPABASE+"verificar_dias_actividad",{"p_tipo":tipo,"p_lote":filas},cabeceras_supabase(),180)
 
 def norm(t):
     return ' '.join(''.join(c for c in normalize("NFKD",str(t or '').casefold()) if not combining(c)).split())
@@ -62,15 +62,21 @@ def validar(api,ids,user):
     vistos=Counter()
     tot=defaultdict(Counter)
     fecha=primero
-    while fecha<fin:
+    for dia in ('2026-10-04','2026-10-25','2026-11-09','2026-11-23','2026-12-06','2026-12-13'):
+        fecha=datetime.fromisoformat(dia)
         ctrl=tot[fecha.date().isoformat()]
         lote=[]
-        for h in range(0,24,2):
-            desde=fecha+timedelta(hours=h)
+        # Tramos corridos y solapados para evitar repetir los mismos límites.
+        paso=30 if dia=='2026-11-09' else 60
+        for minuto in range(-7,1441,paso):
+            desde=fecha+timedelta(minutes=minuto)
             ctrl['ventanas']+=1
-            for rows in ventanas(api,desde,desde+timedelta(hours=2),ctrl):
+            for rows in ventanas(api,desde,desde+timedelta(minutes=paso+1),ctrl):
                 actuales=Counter()
                 for r in rows:
+                    dt=datetime.fromisoformat(r['creation_date'].replace('Z','+00:00')).astimezone(timezone.utc).replace(tzinfo=None)
+                    if dt.date()!=fecha.date():continue
+                    ctrl["registros"]+=1
                     descripcion=norm(r.get('description'))
                     af=descripcion=='aforado'
                     ret=descripcion in ('retarifado','retarifado de envio')
@@ -107,7 +113,7 @@ def validar(api,ids,user):
                         p0=numero(f.get('price_anterior')),p1=numero(f.get('price') if f.get('price_nuevo') is None else f['price_nuevo']),
                         items=bool(f.get('items') and f['items']!='[]'),medidas=bool(f.get('package_dimensions'))))
                 vistos|=actuales
-                ctrl['registros']+=len(rows)
+
         for i in range(0,len(lote),600):rpc('verificacion',lote[i:i+600])
         fecha+=timedelta(days=1)
         if fecha.day==1:print("Mes consultado",flush=True)
@@ -118,7 +124,7 @@ def main():
     ids={str(c).strip().upper() for c in cfg["codigos"]}
     if not ids:raise ValueError("Faltan codigos")
     control=validar(Actividad(),ids,norm(cfg["usuario"]))
-    if len(control)!=(datetime(2026,12,18)-datetime(2026,10,1)).days:raise ValueError("Dias")
+    if len(control)!=6:raise ValueError("Dias")
     rpc('control',control)
     print("Control por código finalizado")
 
