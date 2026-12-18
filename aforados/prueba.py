@@ -33,26 +33,93 @@ TIPOS = {"aforado":"A", "retarifado":"R", "retarifado de envío":"R", "retarifad
 
 
 
-from retarifados.cierre import METABASE,secreto
 
-def cargar(tipo,filas):
-    return post(SUPABASE+"analisis_ingesta_dic",dict(tipo=tipo,filas=filas),cabeceras_supabase(),180)
+from unicodedata import normalize,combining
+from collections import defaultdict
+
+def rpc(tipo,filas):
+    return post(SUPABASE+"validar_ajustes_oct_dic",{"p_tipo":tipo,"p_lote":filas},cabeceras_supabase(),180)
+
+def norm(t):
+    return ' '.join(''.join(c for c in normalize("NFKD",str(t or '').casefold()) if not combining(c)).split())
+
+def ventanas(api,desde,hasta,ctrl):
+    ctrl['consultas']+=1
+    rows=api.consultar(desde,hasta)
+    if len(rows)>=5000 or len(rows) in (500,1000,1500,2000,2500,3000,4000):
+        largo=(hasta-desde).total_seconds()
+        if largo>60:
+            corte=desde+timedelta(seconds=int(largo//2))
+            yield from ventanas(api,desde,corte,ctrl)
+            yield from ventanas(api,corte,hasta,ctrl)
+            return
+        if len(rows)>=5000:raise ValueError("Posible limite")
+    yield rows
+
+def validar(api,ids,user):
+    primero=datetime(2026,10,1)
+    fin=datetime(2026,12,18)
+    vistos=Counter()
+    tot=defaultdict(Counter)
+    fecha=primero
+    while fecha<fin:
+        ctrl=tot[fecha.date().isoformat()]
+        lote=[]
+        for h in range(0,24,2):
+            desde=fecha+timedelta(hours=h)
+            ctrl['ventanas']+=1
+            for rows in ventanas(api,desde,desde+timedelta(hours=2),ctrl):
+                actuales=Counter()
+                for r in rows:
+                    descripcion=norm(r.get('description'))
+                    af=descripcion=='aforado'
+                    ret=descripcion in ('retarifado','retarifado de envio')
+                    f=r.get('fields')
+                    if isinstance(f,str):
+                        try:f=json.loads(f)
+                        except ValueError:f={}
+                    if not isinstance(f,dict):f={}
+                    codigo=(texto(f.get('code')) or texto(r.get('code')) or '').upper()
+                    cliente=norm(texto(f.get('cliente')) or texto(r.get('cliente')))
+                    por_codigo=codigo in ids
+                    por_usuario=cliente==user
+                    cambio=any(k in f for k in ('kg_anterior','kg_nuevo','price_anterior','price_nuevo'))
+                    if not (af or ((por_codigo or por_usuario) and (cambio or 'afor' in descripcion or 'retarif' in descripcion or 'pesaje' in descripcion))):
+                        continue
+                    stamp=datetime.fromisoformat(r['creation_date'].replace('Z','+00:00'))
+                    if stamp.utcoffset() is None:raise ValueError('TZ')
+                    t=stamp.astimezone(timezone.utc).replace(tzinfo=None)
+                    if not primero<=t<fin:continue
+                    huella=sha256(json.dumps(r,sort_keys=True,separators=(',',':')).encode()).hexdigest()
+                    actuales[huella]+=1
+                    if actuales[huella]<=vistos[huella]:continue
+                    c=tot[t.date().isoformat()]
+                    if af:
+                        c['aforados_general']+=1
+                        if not codigo and not cliente:c['sin_clave']+=1
+                    if not (por_codigo or por_usuario):continue
+                    if af:c['aforados_cliente']+=1
+                    if ret:c['retarifados_cliente']+=1
+                    actor=next((texto(r.get(k)) for k in ('user','username','user_name','created_by','user_id') if texto(r.get(k))),None)
+                    lote.append(dict(huella=huella,repeticion=actuales[huella],codigo=codigo,fecha=t.isoformat(),
+                        motivo=descripcion[:120],actor=("sin referencia" if not actor else "sistema" if norm(actor) in ("sistema","system","automatico","api","robot","cron","bot","automated","automatic","service","scheduler") else "cuenta sin clasificar"),por_codigo=por_codigo,por_usuario=por_usuario,
+                        k0=numero(f.get('kg_anterior')),k1=numero(f.get('kg') if f.get('kg_nuevo') is None else f['kg_nuevo']),
+                        p0=numero(f.get('price_anterior')),p1=numero(f.get('price') if f.get('price_nuevo') is None else f['price_nuevo']),
+                        items=bool(f.get('items') and f['items']!='[]'),medidas=bool(f.get('package_dimensions'))))
+                vistos|=actuales
+                ctrl['registros']+=len(rows)
+        for i in range(0,len(lote),600):rpc('verificacion',lote[i:i+600])
+        fecha+=timedelta(days=1)
+        if fecha.day==1:print("Mes consultado",flush=True)
+    return [dict(dia=dia,**{k:cnt[k] for k in ('ventanas','consultas','registros','aforados_general','sin_clave','aforados_cliente','retarifados_cliente')}) for dia,cnt in tot.items()]
 
 def main():
-    api=Actividad()
-    codigos=set(post(SUPABASE+"control_codigos_oct_dic",{},cabeceras_supabase()))
-    cursor=datetime(2026,10,1)
-    variantes={}
-    while cursor<datetime(2026,11,1):
-        fin=cursor+timedelta(hours=4)
-        for r in api.consultar(cursor,fin):
-            motivo=str(r.get('description','')).strip().casefold()
-            f=r.get('fields')
-            if "afor" not in motivo or not isinstance(f,dict) or texto(f.get('code')) not in codigos:continue
-            clave=(motivo,texto(f["code"]),r["creation_date"])
-            variantes[clave]=dict(motivo=motivo[:100],codigo=clave[1],fecha=clave[2])
-        cursor=fin
-    post(SUPABASE+"revisar_clasificacion_171226",dict(filas=list(variantes.values())),cabeceras_supabase())
+    cfg=rpc("config",[])
+    ids={str(c).strip().upper() for c in cfg["codigos"]}
+    if not ids:raise ValueError("Faltan codigos")
+    control=validar(Actividad(),ids,norm(cfg["usuario"]))
+    if len(control)!=(datetime(2026,12,18)-datetime(2026,10,1)).days:raise ValueError("Dias")
+    rpc('control',control)
     print("Control por código finalizado")
 
 if __name__ == "__main__":
