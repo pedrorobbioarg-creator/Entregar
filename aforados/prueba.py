@@ -70,28 +70,32 @@ def extraer(api, inicio, fin):
         cursor = siguiente
 
 
-def control(api):
-    # Comparar ventanas breves en hora local y UTC sin publicar campos del log.
+def diagnostico(api):
+    # Buscar desfasajes del reloj o del filtro del servicio. No mostrar registros.
     inicio, fin = VENTANAS[1]
     muestras = {}
-    for base in (inicio, inicio.astimezone(timezone.utc)):
-        desde = base.replace(tzinfo=None)
-        for minuto in range(0, 6, 2):
-            a = desde + timedelta(minutes=minuto)
-            b = a + timedelta(minutes=2)
-            for r in api.consultar(a,b):
-                stamp = datetime.fromisoformat(r["creation_date"].replace("Z", "+00:00"))
-                if stamp.utcoffset() is None:
-                    raise ValueError("Falta zona horaria")
-                if inicio <= stamp.astimezone(AR) < fin:
-                    firma = sha256(json.dumps(r,sort_keys=True,separators=(",",":")).encode()).digest()
-                    muestras[firma] = r
+    horas = Counter()
+    consultas = []
     motivos = Counter()
-    for r in muestras.values():
-        motivo = str(r.get("description","")).strip().casefold()
-        if "afor" in motivo:
-            motivos[motivo if motivo in ("aforado","aforado de envío","aforado de envio","aforo") else "otra variante"] += 1
-    print("Descripciones de aforo en la muestra:", dict(motivos), flush=True)
+    for h in range(9,19):
+        a = inicio.replace(hour=h,minute=0,tzinfo=None)
+        rows = api.consultar(a,a+timedelta(hours=1))
+        consultas.append((h, len(rows)))
+        for r in rows:
+            stamp = datetime.fromisoformat(r["creation_date"].replace("Z","+00:00"))
+            if stamp.utcoffset() is None:
+                raise ValueError("Falta zona")
+            local = stamp.astimezone(AR)
+            motivo = str(r.get("description","")).strip().casefold()
+            if "afor" in motivo:
+                motivo = motivo if motivo in ("aforado","aforado de envío","aforado de envio","aforo") else "otra variante"
+                motivos[motivo] += 1
+                horas[local.hour] += 1
+            if inicio <= local < fin:
+                firma = sha256(json.dumps(r,sort_keys=True,separators=(",",":")).encode()).digest()
+                muestras[firma] = r
+    print("Ventanas y totales:",consultas)
+    print("Motivos de aforo:",dict(motivos),"Horas locales:",dict(horas),"Total franja:",len(muestras))
     class Muestra:
         def consultar(self, a, b):
             return muestras.values()
@@ -100,9 +104,9 @@ def control(api):
 
 def main():
     api = Actividad()
-    filas = control(api)
+    filas = diagnostico(api)
     if not filas:
-        sys.exit("Sin registros AFORADO en el control. Revisar filtro.")
+        sys.exit("Sin registros AFORADO en la muestra del 18/12.")
     n = post(SUPABASE+"aforados_prueba_20261217", {"p_filas":filas}, cabeceras_supabase())
     if n != len(filas):
         sys.exit("Conteo de recepción distinto del enviado")
