@@ -32,73 +32,79 @@ def numero(v):
 TIPOS = {"aforado":"A", "retarifado":"R", "retarifado de envío":"R", "retarifado de envio":"R"}
 
 
-def extraer(api):
-    inicio = datetime(2026,12,14)
-    fin = datetime(2026,12,18,3)
-    cursor = inicio
-    vistos = Counter()
-    eventos = []
-    while cursor < fin:
-        siguiente = min(cursor + timedelta(hours=1), fin)
-        actuales = Counter()
-        for row in api.consultar(cursor, siguiente):
-            f = row.get("fields")
-            accion = TIPOS.get(str(row.get("description","")).strip().casefold())
-            if not isinstance(f, dict) or not texto(f.get("code")):
-                if accion:
-                    raise ValueError("Evento sin código")
-                continue
-            estado = texto(f.get("state"))
-            antes = texto(f.get("state_anterior") or f.get("estado_anterior") or f.get("previous_state"))
-            despues = texto(f.get("state_nuevo") or f.get("estado_nuevo") or f.get("new_state"))
-            if not (accion or estado or despues):
-                continue
-            stamp = datetime.fromisoformat(row["creation_date"].replace("Z","+00:00"))
-            if stamp.utcoffset() is None:
-                raise ValueError("Fecha sin zona")
-            hora = stamp.astimezone(timezone.utc).replace(tzinfo=None)
-            if not inicio <= hora < fin:
-                continue
-            firma = sha256(json.dumps(row,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-            actuales[firma] += 1
-            if actuales[firma] <= vistos[firma]:
-                continue
-            d = dict(fecha_log=hora.isoformat(),codigo=texto(f["code"]),accion=accion,estado=estado,
-                     estado_anterior=antes,estado_nuevo=despues,envio_id=texto(f.get("id")))
-            if accion:
-                d.update(cliente=texto(f.get("cliente")),firma=firma,ocurrencia=actuales[firma],
-                         kg_anterior=numero(f.get("kg_anterior")),kg_nuevo=numero(f.get("kg") if f.get("kg_nuevo") is None else f["kg_nuevo"]),
-                         precio_anterior=numero(f.get("price_anterior")),precio_nuevo=numero(f.get("price") if f.get("price_nuevo") is None else f["price_nuevo"]),
-                         diferencia_precio=numero(f.get("diferencia_precio")))
-            eventos.append(d)
-        vistos |= actuales
-        cursor = siguiente
-    # El último estado observado es un indicio, nunca sustituye al estado anterior explícito.
-    from itertools import groupby
-    ultimos = {}
-    for fecha,grupo in groupby(sorted(eventos,key=lambda e:e["fecha_log"]), key=lambda e:e["fecha_log"]):
-        estados = {}
-        for d in grupo:
-            k = (d["codigo"],d["envio_id"])
-            if d["accion"]:
-                d["fecha_observacion"],d["ultimo_estado_observado"] = ultimos.get(k,(None,None))
-                yield d
-            estado = d["estado_nuevo"] or d["estado"]
-            if estado:
-                estados.setdefault(k,set()).add(estado)
-        for k,unicos in estados.items():
-            ultimos[k]=(fecha,next(iter(unicos)) if len(unicos)==1 else None)
 
+from retarifados.cierre import METABASE,secreto
+
+def cargar(tipo,filas):
+    return post(SUPABASE+"analisis_ingesta_dic",dict(tipo=tipo,filas=filas),cabeceras_supabase(),180)
+
+def api_envios(cid):
+    sql="""select s.id,s.code,date(s.date_deposito),p.name,pc.code,z.name,s.price,s.kg,pc.localidad
+    from shipping s left join provincia p on p.id=s.provincia_id
+    left join postal_code pc on pc.id=s.postal_code_id left join zones z on z.id=pc.zone_id
+    where s.cliente_id=%d and s.date_deposito >= '2026-10-01' and s.date_deposito < '2026-12-18'
+    and s.code<>'' and s.id>%d order by s.id limit 1000"""
+    last=0
+    while True:
+        q={"database":2,"type":"native","native":{"query":sql%(cid,last),"template-tags":{}}}
+        res=post(METABASE,q,{"X-API-Key":secreto("METABASE_API_KEY")},240)
+        if res.get('status')!='completed' or res.get('data',{}).get('rows_truncated'):
+            raise ValueError("Metabase")
+        rows=res['data']['rows']
+        if not rows: break
+        lote=[]
+        for i,code,fecha,prov,cp,zona,p,kg,loc in rows:
+            if int(i)<=last: raise ValueError("paginacion")
+            last=int(i)
+            lote.append(dict(codigo=str(code).strip(),deposito=str(fecha)[:10],provincia=prov,cp=cp,zona=zona,precio=numero(p),kg=numero(kg),localidad=loc))
+        cargar("envios",lote)
+        if len(rows)<1000:break
+
+def movimientos(usuario):
+    api=Actividad()
+    inicio=datetime(2026,10,1)
+    fin=datetime(2026,12,18)
+    cursor=inicio
+    vistos=Counter()
+    while cursor<fin:
+        siguiente=min(cursor+timedelta(hours=4),fin)
+        lote=[]
+        actuales=Counter()
+        for r in api.consultar(cursor,siguiente):
+            a=TIPOS.get(str(r.get('description','')).strip().casefold())
+            if not a:continue
+            f=r.get('fields')
+            if not isinstance(f,dict) or (texto(f.get("cliente")) or "").casefold()!=usuario:continue
+            stamp=datetime.fromisoformat(r["creation_date"].replace("Z","+00:00"))
+            if stamp.utcoffset() is None:raise ValueError("Fecha")
+            fecha=stamp.astimezone(timezone.utc).replace(tzinfo=None)
+            if not inicio<=fecha<fin:continue
+            firma=sha256(json.dumps(r,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+            actuales[firma]+=1
+            if actuales[firma]<=vistos[firma]:continue
+            c=f.get('postal_code')
+            cp=c.get("code") if isinstance(c,dict) else c
+            lote.append(dict(firma=firma,orden=actuales[firma],codigo=texto(f.get('code')),fecha=fecha.isoformat(),accion=a,
+              provincia=texto(f.get('provincia')),cp=texto(cp),estado=texto(f.get('state')),p0=numero(f.get('price_anterior')),
+              p1=numero(f.get('price') if f.get('price_nuevo') is None else f.get('price_nuevo')),
+              k0=numero(f.get('kg_anterior')),k1=numero(f.get('kg') if f.get('kg_nuevo') is None else f.get('kg_nuevo'))))
+        vistos|=actuales
+        for i in range(0,len(lote),700): cargar('mov',lote[i:i+700])
+        cursor=siguiente
+        if cursor.day==1 and cursor.hour==0: print('Mes consultado',flush=True)
 
 def main():
-    filas=list(extraer(Actividad()))
-    if {d["accion"] for d in filas}!={"A","R"}:
-        sys.exit("Falta una acción en el período")
-    n=post(SUPABASE+"aforados_cruce_20261214_17", {"p_filas":filas}, cabeceras_supabase())
-    if n!=len(filas):
-        sys.exit("Conteo de recepción distinto del enviado")
-    print("Extracción de prueba guardada y conteo verificado.")
-
+    cfg=cargar("config",[])
+    fallo=False
+    try:
+        api_envios(int(cfg['id']))
+        print('Geografía consultada',flush=True)
+    except Exception as exc:
+        print('Error en Metabase',type(exc).__name__,getattr(exc,'code',''),flush=True)
+        fallo=True
+    movimientos(cfg['usuario'].casefold())
+    print('Eventos consultados',flush=True)
+    if fallo:sys.exit("Revisar geografía")
 
 if __name__ == "__main__":
     try:
