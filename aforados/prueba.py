@@ -9,12 +9,6 @@ import sys
 
 from retarifados.cierre import Actividad, AR, SUPABASE, cabeceras_supabase, post
 
-VENTANAS = (
-    (datetime(2026,12,17,tzinfo=AR), datetime(2026,12,18,tzinfo=AR)),
-    (datetime(2026,12,18,13,15,tzinfo=AR), datetime(2026,12,18,13,21,tzinfo=AR)),
-)
-
-
 def texto(v):
     if isinstance(v, dict):
         v = v.get("username") or v.get("name") or v.get("id")
@@ -30,65 +24,73 @@ def numero(v):
     return t
 
 
-def extraer(api, inicio, fin):
-    cursor = inicio.replace(tzinfo=None)
-    limite = fin.astimezone(timezone.utc).replace(tzinfo=None)
-    previos = Counter()
-    while cursor < limite:
-        siguiente = min(cursor + timedelta(hours=1), limite)
+TIPOS = {"aforado":"A", "retarifado":"R", "retarifado de envío":"R", "retarifado de envio":"R"}
+
+
+def extraer(api):
+    inicio = datetime(2026,12,14)
+    fin = datetime(2026,12,18,3)
+    cursor = inicio
+    vistos = Counter()
+    eventos = []
+    while cursor < fin:
+        siguiente = min(cursor + timedelta(hours=1), fin)
         actuales = Counter()
         for row in api.consultar(cursor, siguiente):
-            if str(row.get("description", "")).strip().casefold() != "aforado":
+            f = row.get("fields")
+            accion = TIPOS.get(str(row.get("description","")).strip().casefold())
+            if not isinstance(f, dict) or not texto(f.get("code")):
+                if accion:
+                    raise ValueError("Evento sin código")
                 continue
-            stamp = datetime.fromisoformat(row["creation_date"].replace("Z", "+00:00"))
+            estado = texto(f.get("state"))
+            antes = texto(f.get("state_anterior") or f.get("estado_anterior") or f.get("previous_state"))
+            despues = texto(f.get("state_nuevo") or f.get("estado_nuevo") or f.get("new_state"))
+            if not (accion or estado or despues):
+                continue
+            stamp = datetime.fromisoformat(row["creation_date"].replace("Z","+00:00"))
             if stamp.utcoffset() is None:
                 raise ValueError("Fecha sin zona")
-            local = stamp.astimezone(inicio.tzinfo)
-            if not inicio <= local < fin:
+            hora = stamp.astimezone(timezone.utc).replace(tzinfo=None)
+            if not inicio <= hora < fin:
                 continue
             firma = sha256(json.dumps(row,sort_keys=True,separators=(",",":")).encode()).hexdigest()
             actuales[firma] += 1
-            if actuales[firma] <= previos[firma]:
+            if actuales[firma] <= vistos[firma]:
                 continue
-            f = row["fields"]
-            if not texto(f.get("code")):
-                raise ValueError("Falta código")
-            usuario = next((texto(row.get(k)) for k in
-                ("user","username","user_name","created_by","user_id") if texto(row.get(k))), None)
-            yield {
-                "fecha":local.isoformat(), "codigo":texto(f["code"]), "envio_id":texto(f.get("id")),
-                "cliente":texto(f.get("cliente")), "usuario":usuario,
-                "deposito":texto(f.get("date_deposito")), "bultos":numero(f.get("bultos")),
-                "kg_anterior":numero(f.get("kg_anterior")), "kg_nuevo":numero(f.get("kg") if f.get("kg_nuevo") is None else f["kg_nuevo"]),
-                "precio_anterior":numero(f.get("price_anterior")),
-                "precio_nuevo":numero(f.get("price") if f.get("price_nuevo") is None else f["price_nuevo"]),
-                "diferencia_precio":numero(f.get("diferencia_precio")),
-                "items":f.get("items"), "valor_declarado":numero(f.get("valor_declarado")),
-                "firma":firma, "ocurrencia":actuales[firma],
-            }
-        previos |= actuales
+            d = dict(fecha_log=hora.isoformat(),codigo=texto(f["code"]),accion=accion,estado=estado,
+                     estado_anterior=antes,estado_nuevo=despues,envio_id=texto(f.get("id")))
+            if accion:
+                d.update(cliente=texto(f.get("cliente")),firma=firma,ocurrencia=actuales[firma],
+                         kg_anterior=numero(f.get("kg_anterior")),kg_nuevo=numero(f.get("kg") if f.get("kg_nuevo") is None else f["kg_nuevo"]),
+                         precio_anterior=numero(f.get("price_anterior")),precio_nuevo=numero(f.get("price") if f.get("price_nuevo") is None else f["price_nuevo"]),
+                         diferencia_precio=numero(f.get("diferencia_precio")))
+            eventos.append(d)
+        vistos |= actuales
         cursor = siguiente
-
-
-def por_reloj(api):
-    # Conservar el instante del servicio y cotejar ambos relojes en privado.
-    utc = timezone.utc
-    tramos = (
-        (datetime(2026,12,17,tzinfo=utc),datetime(2026,12,18,3,tzinfo=utc)),
-        (datetime(2026,12,18,13,15,tzinfo=utc),datetime(2026,12,18,13,21,tzinfo=utc)),
-        (datetime(2026,12,18,16,15,tzinfo=utc),datetime(2026,12,18,16,21,tzinfo=utc)),
-    )
-    for a,b in tramos:
-        yield from extraer(api,a,b)
+    # El último estado observado es un indicio, nunca sustituye al estado anterior explícito.
+    from itertools import groupby
+    ultimos = {}
+    for fecha,grupo in groupby(sorted(eventos,key=lambda e:e["fecha_log"]), key=lambda e:e["fecha_log"]):
+        estados = {}
+        for d in grupo:
+            k = (d["codigo"],d["envio_id"])
+            if d["accion"]:
+                d["fecha_observacion"],d["ultimo_estado_observado"] = ultimos.get(k,(None,None))
+                yield d
+            estado = d["estado_nuevo"] or d["estado"]
+            if estado:
+                estados.setdefault(k,set()).add(estado)
+        for k,unicos in estados.items():
+            ultimos[k]=(fecha,next(iter(unicos)) if len(unicos)==1 else None)
 
 
 def main():
-    api = Actividad()
-    filas = list(por_reloj(api))
-    if not filas:
-        sys.exit("Sin registros AFORADO en el control. Revisar filtro.")
-    n = post(SUPABASE+"aforados_control_20261218", {"p_filas":filas}, cabeceras_supabase())
-    if n != len(filas):
+    filas=list(extraer(Actividad()))
+    if {d["accion"] for d in filas}!={"A","R"}:
+        sys.exit("Falta una acción en el período")
+    n=post(SUPABASE+"aforados_cruce_20261214_17", {"p_filas":filas}, cabeceras_supabase())
+    if n!=len(filas):
         sys.exit("Conteo de recepción distinto del enviado")
     print("Extracción de prueba guardada y conteo verificado.")
 
