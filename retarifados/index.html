@@ -187,6 +187,34 @@
     flex-wrap:wrap;gap:2px 8px;
   }
 }
+
+/* Descargas de cada cuadro */
+.detail .panel-head{flex-wrap:wrap;align-items:center}
+.detail .panel-actions,.table-exports,.export-label{display:flex;align-items:center}
+.detail .panel-actions{gap:12px;flex-wrap:wrap;justify-content:flex-end}
+.table-exports{gap:6px;flex-shrink:0}
+.export-label{gap:6px;margin-right:4px;font-size:13px;font-weight:600;color:var(--muted)}
+.export-label svg{width:16px;height:16px;flex:none}
+.table-exports button{display:inline-flex;align-items:center;justify-content:center;min-height:37px;padding:0 14px;border-radius:7px;border:1px solid #afc9bf;color:var(--teal);background:var(--cream);font-size:13px;font-weight:650}
+.table-exports button[data-format="xlsx"]{background:var(--teal);border-color:var(--teal);color:#fff}
+.table-exports button:not(:disabled):hover{background:#e6f1ec}
+.table-exports button[data-format="xlsx"]:not(:disabled):hover{background:#0f504a}
+.table-exports button:disabled{opacity:.5}
+.export-error{color:#993c22;padding:0 20px 12px;font-size:14px;margin:0}
+@media(max-width:900px){
+  #detalle .panel-actions{justify-content:space-between;width:100%}
+}
+@media(max-width:720px){
+  .table-exports button{min-height:44px}
+}
+@media(max-width:600px){
+  .detail .panel-actions{width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  #detalle .table-switch{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+  .table-exports{width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}
+  .table-exports button{padding:0 6px;font-size:14px}
+  .export-label{margin-right:6px}
+}
+@media(max-width:360px){.export-label svg{display:none}}
 </style>
 </head>
 <body>
@@ -225,7 +253,13 @@
   <section class="panel detail" aria-labelledby="period-title">
     <div class="panel-head">
       <div><h2 id="period-title">Acumulado por cliente</h2><p id="period-note"></p></div>
+      <div class="table-exports" id="period-exports" role="group" aria-label="Exportar acumulado por cliente">
+          <span class="export-label" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Exportar</span>
+          <button type="button" data-format="xlsx" disabled>Excel</button>
+          <button type="button" data-format="csv" disabled>CSV</button>
+        </div>
     </div>
+    <p id="period-export-error" class="export-error" role="alert" hidden></p>
     <div id="period-breakdown">
       <div class="client-table-scroll"><table aria-label="Envíos retarifados por cliente en el período" aria-describedby="period-note">
         <thead><tr><th scope="col">Cliente</th><th scope="col">Envíos retarifados</th><th scope="col">Importe anterior</th><th scope="col">Importe nuevo</th><th scope="col" title="Importe nuevo menos importe anterior">Diferencia</th></tr></thead>
@@ -244,12 +278,20 @@
   <section class="panel detail" id="detalle">
     <div class="panel-head">
       <div><h2>Apertura diaria</h2><p id="table-note"></p></div>
-      <div class="segment table-switch" role="group" aria-label="Ver apertura por">
-        <button id="by-client" aria-pressed="true" type="button">Clientes</button>
-        <button id="money" aria-pressed="false" type="button">Importes</button>
-        <button id="weight" aria-pressed="false" type="button">Kilos</button>
+      <div class="panel-actions">
+        <div class="segment table-switch" role="group" aria-label="Ver apertura por">
+          <button id="by-client" aria-pressed="true" type="button">Clientes</button>
+          <button id="money" aria-pressed="false" type="button">Importes</button>
+          <button id="weight" aria-pressed="false" type="button">Kilos</button>
+        </div>
+        <div class="table-exports" id="daily-exports" role="group" aria-label="Exportar apertura diaria">
+          <span class="export-label" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Exportar</span>
+          <button type="button" data-format="xlsx" disabled>Excel</button>
+          <button type="button" data-format="csv" disabled>CSV</button>
+        </div>
       </div>
     </div>
+    <p id="daily-export-error" class="export-error" role="alert" hidden></p>
     <div id="client-breakdown">
       <div class="client-table-scroll"><table aria-label="Envíos retarifados por cliente" aria-describedby="table-note">
         <thead><tr><th scope="col">Cliente</th><th scope="col">Envíos retarifados</th><th scope="col">Importe anterior</th><th scope="col">Importe nuevo</th><th scope="col" title="Importe nuevo menos importe anterior">Diferencia</th></tr></thead>
@@ -277,6 +319,7 @@
     <p><b>Envíos y movimientos.</b> Un código cuenta una vez por día y una vez en el total del período seleccionado. Un envío puede tener varios ajustes. Los importes y kilos suman el valor anterior y nuevo de cada movimiento. Variación = (nuevo − anterior) / anterior. El guion indica que el denominador es cero.</p>
     <p><b>Facturación general.</b> La facturación original suma la tarifa inicial de todos los envíos ingresados en el período. La ajustada suma a ese total las diferencias de precio de los ajustes realizados en el período, incluso sobre envíos que ingresaron antes. La variación se calcula sobre la facturación original.</p>
     <p><b>Octubre de 2026.</b> El archivo de octubre solo contiene ajustes del 28 al 31.</p>
+    <p><b>Descargas.</b> Excel y CSV respetan los filtros. En Apertura diaria, Clientes descarga el día seleccionado. Importes y Kilos incluyen cada día del período.</p>
     <p><b>Filtros.</b> El cliente y las fechas Desde y Hasta se aplican a las tarjetas, al acumulado por cliente, al detalle diario y al gráfico. Al abrir el tablero se muestra todo el período disponible.</p>
   </div></details>
 </main>
@@ -568,6 +611,161 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
     const day=daily.find(row=>row.day===state.selected);
     drawClients("client",day.byClient,day,"table-note","Retarifados el "+full(day.day));
   }
+  // Las descargas se preparan con los mismos datos numéricos y el mismo orden que la tabla.
+  function clientExport(prefix,ranking,totals) {
+    const period=prefix==="period";
+    const line=(name,n,t)=>[name,n,t.old/100,t.fresh/100,diff(t)/100];
+    return {
+      name:period?"Acumulado por cliente":"Clientes del día",
+      slug:period?"acumulado-clientes":"clientes-del-dia",
+      from:period?state.from:state.selected, to:period?state.to:state.selected,
+      labels:["Cliente","Envíos retarifados","Importe anterior","Importe nuevo","Diferencia"],
+      types:["text","integer","money","money","money"],
+      rows:ranking.map(item=>line(data.clientes[item.id],item.count,item)),
+      total:line(period?"Total del período":"Total del día",totals.unique,totals)
+    };
+  }
+  function seriesExport(money,labels,dates) {
+    const unit=money?"money":"kg", divisor=money?100:10000;
+    return {
+      name:money?"Importes por día":"Kilos por día",
+      slug:money?"importes":"kilos",from:state.from,to:state.to,labels,
+      types:["date","integer","integer","percent","integer",unit,unit,unit,"percent"],
+      rows:dates.map(d=>{
+        const a=money?d.old:d.kgOld,b=money?d.fresh:d.kgNew;
+        return [d.day,d.income,d.unique,d.income?d.unique/d.income:null,d.moves,
+          a/divisor,b/divisor,(b-a)/divisor,a?(b-a)/a:null];
+      })
+    };
+  }
+  function bindExports(section,table) {
+    const group=$(section+"-exports"),warning=$(section+"-export-error");
+    const client=state.client==="todos"?"Todos los clientes":data.clientes[state.client];
+    const scope=table.from===table.to?full(table.from):full(table.from)+" al "+full(table.to);
+    const tag=normal(client).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
+    const file=["retarifados",table.slug,tag||"cliente",table.from,table.to!==table.from?table.to:""].filter(Boolean).join("-");
+    table.subtitle=scope+"   ·   "+client;
+    warning.hidden=true;
+    for(const button of group.querySelectorAll("button")){
+      const ext=button.dataset.format;
+      const title="Exportar "+table.name.toLowerCase()+" en "+button.textContent;
+      button.disabled=!table.rows.length;
+      button.setAttribute("aria-label",title);
+      button.title=button.disabled?"Sin registros para exportar":title+" · "+table.subtitle;
+      button.onclick=()=>{
+        warning.hidden=true;
+        try {
+          const blob=ext==="csv"?exportCSV(table):exportExcel(table);
+          const link=element("a"),url=URL.createObjectURL(blob);
+          link.href=url;link.download=file+"."+ext;link.hidden=true;
+          document.body.append(link);
+          try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+        } catch {
+          warning.hidden=false;
+          warning.textContent="No se pudo generar el archivo. Probá con el otro formato.";
+        }
+      };
+    }
+  }
+  function exportCSV(t) {
+    const quote=v=>{
+      let text=String(v);
+      // Impedir que una etiqueta de cliente se interprete como una fórmula.
+      if(/^[\s\u0000-\u001f]*[=+\-@]/.test(text))text="'"+text;
+      return '"'+text.replaceAll('"','""')+'"';
+    };
+    function field(value,i) {
+      if(value==null)return "";
+      if(t.types[i]==="date")return full(value);
+      if(typeof value!=="number")return quote(value);
+      const type=t.types[i];
+      if(type==="percent")return (value*100).toFixed(2).replace(".",",")+"%";
+      return value.toFixed(type==="money"?2:type==="kg"?4:0).replace(".",",");
+    }
+    const lines=[t.labels.map(quote).join(";")];
+    for(const row of t.rows)lines.push(row.map(field).join(";"));
+    if(t.total)lines.push(t.total.map(field).join(";"));
+    return new Blob(["\uFEFF",lines.join("\r\n"),"\r\n"],{type:"text/csv;charset=utf-8"});
+  }
+
+  // ZIP sin compresión para libros pequeños, sin conexiones ni dependencias externas.
+  function xlsxPackage(files) {
+    const utf8=new TextEncoder(),local=[],index=[];
+    const word=v=>[v&255,(v>>>8)&255],long=v=>[...word(v),...word(v>>>16)];
+    const crcTable=Uint32Array.from({length:256},(_,n)=>{
+      for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);
+      return n;
+    });
+    let offset=0,indexBytes=0;
+    for(const [name,xml] of Object.entries(files)){
+      const path=utf8.encode(name),body=utf8.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+xml);
+      let crc=0xffffffff;
+      for(const byte of body)crc=(crc>>>8)^crcTable[(crc^byte)&255];
+      const common=[...word(20),...word(0x800),...word(0),...word(0),...word(33),...long(~crc),
+        ...long(body.length),...long(body.length),...word(path.length),...word(0)];
+      const entry=new Uint8Array([...long(0x04034b50),...common,...path]);
+      const directory=new Uint8Array([...long(0x02014b50),...word(20),...common,
+        ...word(0),...word(0),...word(0),...long(0),...long(offset),...path]);
+      local.push(entry,body);index.push(directory);
+      offset+=entry.length+body.length;indexBytes+=directory.length;
+    }
+    const end=new Uint8Array([...long(0x06054b50),...word(0),...word(0),...word(index.length),
+      ...word(index.length),...long(indexBytes),...long(offset),...word(0)]);
+    return new Blob([...local,...index,end],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+  }
+  function exportExcel(t) {
+    const ns="http://schemas.openxmlformats.org/",main=ns+"spreadsheetml/2006/main";
+    const rel=ns+"officeDocument/2006/relationships",pkg=ns+"package/2006/relationships";
+    const content="application/vnd.openxmlformats-officedocument.spreadsheetml.";
+    const xml=s=>String(s).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+    const col=i=>String.fromCharCode(65+i),end=col(t.labels.length-1),last=3+t.rows.length;
+    const widths=t.types.map((type,i)=>type==="text"?Math.min(65,Math.max(38,...t.rows.map(r=>String(r[i]).length+4))):
+      Math.max(t.labels[i].length+6,type==="money"?24:type==="date"?17:18));
+    const styles={text:4,integer:5,money:6,kg:7,percent:8,date:9};
+    const str=(ref,style,value)=>'<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t xml:space="preserve">'+xml(value)+'</t></is></c>';
+    const row=(n,height,cells)=>'<row r="'+n+'" ht="'+height+'" customHeight="1">'+cells.join("")+'</row>';
+    const banner=(n,s)=>row(n,n===1?29:23,t.labels.map((_,i)=>str(col(i)+n,n,i?"":s)));
+    function values(fields,n,total=false){
+      return row(n,total?24:20,fields.map((value,i)=>{
+        const ref=col(i)+n,type=t.types[i],style=styles[type]+(total?6:0);
+        if(value==null)return '<c r="'+ref+'" s="'+style+'"/>';
+        if(type==="text")return str(ref,style,value);
+        const numeric=type==="date"?Date.parse(value+"T00:00:00Z")/86400000+25569:value;
+        if(!Number.isFinite(numeric))throw Error("Valor no numérico");
+        return '<c r="'+ref+'" s="'+style+'"><v>'+numeric+'</v></c>';
+      }));
+    }
+    const sheet='<worksheet xmlns="'+main+'"><sheetViews><sheetView workbookViewId="0" showGridLines="0">'+
+      '<pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+
+      '<cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("")+'</cols><sheetData>'+
+      banner(1,"Envíos Retarifados · "+t.name)+banner(2,t.subtitle)+row(3,25,t.labels.map((x,i)=>str(col(i)+"3",3,x)))+
+      t.rows.map((r,i)=>values(r,i+4)).join("")+(t.total?values(t.total,last+1,true):"")+
+      '</sheetData><autoFilter ref="A3:'+end+last+'"/><mergeCells count="2"><mergeCell ref="A1:'+end+'1"/><mergeCell ref="A2:'+end+'2"/></mergeCells>'+
+      '<pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/></worksheet>';
+    const font=(size,color,bold)=>'<font>'+(bold?'<b/>':'')+'<sz val="'+size+'"/><color rgb="FF'+color+'"/><name val="Calibri"/></font>';
+    const fill=c=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+c+'"/><bgColor indexed="64"/></patternFill></fill>';
+    const xf=(f,b,n=0,line=0)=>'<xf numFmtId="'+n+'" fontId="'+f+'" fillId="'+b+'" borderId="'+line+'" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" indent="1" horizontal="'+(n&&n!==166?'right':'left')+'"/></xf>';
+    const formats=[0,3,164,165,10,166];
+    const style='<styleSheet xmlns="'+main+'"><numFmts count="3">'+
+      '<numFmt numFmtId="164" formatCode="&quot;$&quot; #,##0.00;[Red]-&quot;$&quot; #,##0.00;&quot;$&quot; 0.00"/>'+
+      '<numFmt numFmtId="165" formatCode="#,##0.00##"/><numFmt numFmtId="166" formatCode="dd/mm/yyyy"/></numFmts>'+
+      '<fonts count="4">'+font(11,"182827",false)+font(15,"FFFFFF",true)+font(11,"FFFFFF",true)+font(11,"184D45",true)+'</fonts>'+
+      '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill("182B29")+fill("12635B")+fill("E4F2EB")+'</fills>'+
+      '<borders count="2"><border/><border><bottom style="thin"><color rgb="FFE0EAE5"/></bottom></border></borders>'+
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+      '<cellXfs count="16">'+xf(0,0)+xf(1,2)+xf(3,4)+xf(2,3)+formats.map(n=>xf(0,0,n,1)).join("")+formats.map(n=>xf(3,4,n)).join("")+
+      '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    const relations=links=>'<Relationships xmlns="'+pkg+'">'+links.map(([type,path],i)=>'<Relationship Id="rId'+(i+1)+'" Type="'+rel+'/'+type+'" Target="'+path+'"/>').join("")+'</Relationships>';
+    return xlsxPackage({
+      "[Content_Types].xml":'<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+
+        '<Override PartName="/xl/workbook.xml" ContentType="'+content+'sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="'+content+'styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="'+content+'worksheet+xml"/></Types>',
+      "_rels/.rels":relations([["officeDocument","xl/workbook.xml"]]),
+      "xl/workbook.xml":'<workbook xmlns="'+main+'" xmlns:r="'+rel+'"><sheets><sheet name="'+xml(t.name)+'" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      "xl/_rels/workbook.xml.rels":relations([["worksheet","worksheets/sheet1.xml"],["styles","styles.xml"]]),
+      "xl/styles.xml":style,"xl/worksheets/sheet1.xml":sheet
+    });
+  }
+
   function drawClients(prefix, rows, totals, note, caption) {
     const ranking=[...rows].sort((a,b)=>b.count-a.count ||
       data.clientes[a.id].localeCompare(data.clientes[b.id],"es"));
@@ -598,6 +796,7 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
     label(prefix+"-old",pesos(totals.old));
     label(prefix+"-new",pesos(totals.fresh));
     label(prefix+"-diff",pesos(diff(totals)));
+    bindExports(prefix==="period"?"period":"daily",clientExport(prefix,ranking,totals));
   }
   function drawTable() {
     const showClients=state.measure==="by-client";
@@ -615,7 +814,9 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
     $("thead").replaceChildren(head);
     const body=document.createDocumentFragment();
     const mobile=document.createDocumentFragment();
-    for(const d of [...daily].reverse()) {
+    const dates=[...daily].reverse();
+    bindExports("daily",seriesExport(money,labels,dates));
+    for(const d of dates) {
       const tr=element("tr"), dateCell=element("td"), button=element("button",full(d.day));
       tr.dataset.day=d.day;tr.classList.toggle("active",d.day===state.selected);
       button.type="button";button.onclick=()=>selectDay(d.day);dateCell.append(button);tr.append(dateCell);
