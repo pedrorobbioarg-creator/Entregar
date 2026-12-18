@@ -35,7 +35,7 @@ def extraer(api, inicio, fin):
     limite = fin.astimezone(timezone.utc).replace(tzinfo=None)
     previos = Counter()
     while cursor < limite:
-        siguiente = min(cursor + timedelta(hours=2), limite)
+        siguiente = min(cursor + timedelta(hours=1), limite)
         actuales = Counter()
         for row in api.consultar(cursor, siguiente):
             if str(row.get("description", "")).strip().casefold() != "aforado":
@@ -43,7 +43,7 @@ def extraer(api, inicio, fin):
             stamp = datetime.fromisoformat(row["creation_date"].replace("Z", "+00:00"))
             if stamp.utcoffset() is None:
                 raise ValueError("Fecha sin zona")
-            local = stamp.astimezone(AR)
+            local = stamp.astimezone(inicio.tzinfo)
             if not inicio <= local < fin:
                 continue
             firma = sha256(json.dumps(row,sort_keys=True,separators=(",",":")).encode()).hexdigest()
@@ -70,44 +70,24 @@ def extraer(api, inicio, fin):
         cursor = siguiente
 
 
-def diagnostico(api):
-    # Buscar desfasajes del reloj o del filtro del servicio. No mostrar registros.
-    inicio, fin = VENTANAS[1]
-    muestras = {}
-    horas = Counter()
-    consultas = []
-    motivos = Counter()
-    for h in range(9,19):
-        a = inicio.replace(hour=h,minute=0,tzinfo=None)
-        rows = api.consultar(a,a+timedelta(hours=1))
-        consultas.append((h, len(rows)))
-        for r in rows:
-            stamp = datetime.fromisoformat(r["creation_date"].replace("Z","+00:00"))
-            if stamp.utcoffset() is None:
-                raise ValueError("Falta zona")
-            local = stamp.astimezone(AR)
-            motivo = str(r.get("description","")).strip().casefold()
-            if "afor" in motivo:
-                motivo = motivo if motivo in ("aforado","aforado de envío","aforado de envio","aforo") else "otra variante"
-                motivos[motivo] += 1
-                horas[local.hour] += 1
-            if inicio <= local < fin:
-                firma = sha256(json.dumps(r,sort_keys=True,separators=(",",":")).encode()).digest()
-                muestras[firma] = r
-    print("Ventanas y totales:",consultas)
-    print("Motivos de aforo:",dict(motivos),"Horas locales:",dict(horas),"Total franja:",len(muestras))
-    class Muestra:
-        def consultar(self, a, b):
-            return muestras.values()
-    return list(extraer(Muestra(),inicio,fin))
+def por_reloj(api):
+    # Conservar el instante del servicio y cotejar ambos relojes en privado.
+    utc = timezone.utc
+    tramos = (
+        (datetime(2026,12,17,tzinfo=utc),datetime(2026,12,18,3,tzinfo=utc)),
+        (datetime(2026,12,18,13,15,tzinfo=utc),datetime(2026,12,18,13,21,tzinfo=utc)),
+        (datetime(2026,12,18,16,15,tzinfo=utc),datetime(2026,12,18,16,21,tzinfo=utc)),
+    )
+    for a,b in tramos:
+        yield from extraer(api,a,b)
 
 
 def main():
     api = Actividad()
-    filas = diagnostico(api)
+    filas = list(por_reloj(api))
     if not filas:
-        sys.exit("Sin registros AFORADO en la muestra del 18/12.")
-    n = post(SUPABASE+"aforados_prueba_20261217", {"p_filas":filas}, cabeceras_supabase())
+        sys.exit("Sin registros AFORADO en el control. Revisar filtro.")
+    n = post(SUPABASE+"aforados_control_20261218", {"p_filas":filas}, cabeceras_supabase())
     if n != len(filas):
         sys.exit("Conteo de recepción distinto del enviado")
     print("Extracción de prueba guardada y conteo verificado.")
