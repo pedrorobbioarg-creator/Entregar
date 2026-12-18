@@ -16,12 +16,17 @@ def texto(v):
 
 
 def numero(v):
-    t = texto(v)
-    if t is None:
+    from decimal import Decimal, InvalidOperation
+    if v is None:
         return None
-    if not re.fullmatch(r"-?\d{1,16}(?:\.\d{1,10})?", t):
-        raise ValueError("Número inesperado")
-    return t
+    try:
+        n = Decimal(str(v).strip())
+        if n.is_finite() and -30 <= n.adjusted() <= 30:
+            return format(n, "f")
+    except InvalidOperation:
+        pass
+    # No interpretar cadenas ambiguas como importes o pesos de cero.
+    return None
 
 
 TIPOS = {"aforado":"A", "retarifado":"R", "retarifado de envío":"R", "retarifado de envio":"R"}
