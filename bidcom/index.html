@@ -266,7 +266,7 @@
  <label>Hasta<input id="andEnd" type="date" value="2026-12-18" min="2026-10-01" max="2026-12-18"></label>
  <label>Destino<select id="andCp"><option value="">Todos los códigos postales</option></select></label>
  <label>Tramo de peso<select id="andWeight"><option value="">Todos los pesos</option></select></label>
- <label id="andSearchBox" hidden>Envío o guía<input id="andQuery" type="search" placeholder="Buscar código"></label>
+ <label id="andSearchBox">N.º de envío<input id="andQuery" type="search" placeholder="Buscar código"></label>
  <button id="andReset" class="clear">Limpiar</button>
  </div>
  <div id="andTotals" aria-live="polite"></div>
@@ -2792,7 +2792,7 @@ summaryMode()
 ;(()=>{
 const byId=id=>document.getElementById(id);
 const [start,end,cp,weight,query,sort,csv]=['Start','End','Cp','Weight','Query','Sort','Csv'].map(v=>byId('and'+v));
-const rows=[[1820, "2026-10-22", "X5184", "Capilla del Monte", 1.25, 1216650, 1216650], [1869, "2026-10-23", "X5166", "Cosquín", 0.19, 1195663, 1195663], [1870, "2026-10-23", "X5184", "Capilla del Monte", 2.4, 1279611, 1279611], [1871, "2026-10-23", "X5168", "Valle Hermoso", 7.2, 1384548, 1384548], [1939, "2026-10-26", "X5158", "Bialet Massé", 3.9, 1279611, 1279611], [1940, "2026-10-26", "X5280", "Cruz del Eje", 1.09, 1216650, 1216650], [1941, "2026-10-26", "X5184", "Capilla del Monte", 1.58, 1216650, 1216650], [1996, "2026-10-27", "X5166", "Cosquín", 50, 4478150, 4478150], [1997, "2026-10-27", "X5158", "Bialet Massé", 3.68, 1279611, 1279611], [1998, "2026-10-27", "X5168", "Valle Hermoso", 3.51, 1279611, 1279611], [1999, "2026-10-27", "X5158", "Bialet Massé", 0.15, 1195663, 1195663], [2000, "2026-10-27", "X5854", "Almafuerte", 2.12, 1279611, 1279611], [2001, "2026-10-27", "X5172", "La Falda", 0.06, 1195663, 1195663], [2003, "2026-10-27", "X5184", "Capilla del Monte", 5.92, 1384548, 1384548], [2075, "2026-10-28", "X5184", "Capilla del Monte", 21.4, 3438755, 3438755], [2076, "2026-10-28", "X5166", "Cosquín", 0.02, 1195663, 1195663], [2077, "2026-10-28", "X5854", "Almafuerte", 1.4, 1216650, 1216650], [2078, "2026-10-28", "X5166", "Cosquín", 0.38, 1195663, 1195663], [2080, "2026-10-28", "X5854", "Almafuerte", 3.34, 1279611, 1279611], [2188, "2026-10-30", "X5280", "Cruz del Eje", 3.05, 1279611, 1279611]].map(([row,date,cp,loc,kg,sale,cost])=>({row,date,cp,loc,kg,sale,cost,band:weightBand(kg,'Interior'),delta:sale-cost}));
+const rows=[[1820,"2026-10-22","X5184","Capilla del Monte",1.25,1216650,1216650,"E001315448"],[1869,"2026-10-23","X5166","Cosquín",0.19,1195663,1195663,"E001316986"],[1870,"2026-10-23","X5184","Capilla del Monte",2.4,1279611,1279611,"E001317115"],[1871,"2026-10-23","X5168","Valle Hermoso",7.2,1384548,1384548,"E001316992"],[1939,"2026-10-26","X5158","Bialet Massé",3.9,1279611,1279611,"E001320004"],[1940,"2026-10-26","X5280","Cruz del Eje",1.09,1216650,1216650,"E001319744"],[1941,"2026-10-26","X5184","Capilla del Monte",1.58,1216650,1216650,"E001319735"],[1996,"2026-10-27","X5166","Cosquín",50,4478150,4478150,"E001319560"],[1997,"2026-10-27","X5158","Bialet Massé",3.68,1279611,1279611,"E001322514"],[1998,"2026-10-27","X5168","Valle Hermoso",3.51,1279611,1279611,"E001322239"],[1999,"2026-10-27","X5158","Bialet Massé",0.15,1195663,1195663,"E001320040"],[2000,"2026-10-27","X5854","Almafuerte",2.12,1279611,1279611,"E001321978"],[2001,"2026-10-27","X5172","La Falda",0.06,1195663,1195663,"E001321315"],[2003,"2026-10-27","X5184","Capilla del Monte",5.92,1384548,1384548,"E001318769"],[2075,"2026-10-28","X5184","Capilla del Monte",21.4,3438755,3438755,"E001319848"],[2076,"2026-10-28","X5166","Cosquín",0.02,1195663,1195663,"E001323856"],[2077,"2026-10-28","X5854","Almafuerte",1.4,1216650,1216650,"E001323603"],[2078,"2026-10-28","X5166","Cosquín",0.38,1195663,1195663,"E001323226"],[2080,"2026-10-28","X5854","Almafuerte",3.34,1279611,1279611,"E001323555"],[2188,"2026-10-30","X5280","Cruz del Eje",3.05,1279611,1279611,"E001325971"]].map(([row,date,cp,loc,kg,sale,cost,code])=>({row,date,cp,loc,kg,sale,cost,code,band:weightBand(kg,'Interior'),delta:sale-cost}));
 const formatDate=iso=>iso.split('-').reverse().join('/'), cash=c=>money.format(c/100), pct=(a,b)=>b?(100*a/b).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2})+' %':'—';
 const kgText=n=>n.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const stats=list=>list.reduce((s,r)=>({n:s.n+1,sale:s.sale+r.sale,cost:s.cost+r.cost,delta:s.delta+r.delta,kg:s.kg+r.kg}),{n:0,sale:0,cost:0,delta:0,kg:0});
@@ -2801,7 +2801,7 @@ const color=v=>v<0?'andNeg':v>0?'andPos':'';
 const bandName=b=>kgRange('Interior',b);
 for(let k of [...new Set(rows.map(r=>r.cp))].sort())cp.add(new Option(groupLabel(rows.find(r=>r.cp===k),'cp'),k));
 for(let b of [...new Set(rows.map(r=>r.band))].sort((a,b)=>a-b))weight.add(new Option(bandName(b),b));
-let mode='cp',selected=[],ids=false;
+let mode='cp',selected=[];
 const heads=cols=>'<thead><tr>'+cols.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead>';
 const amountCols=s=>'<td>'+cash(s.sale)+'</td><td>'+cash(s.cost)+'</td><td class="'+color(s.delta)+'"><b>'+cash(s.delta)+'</b></td><td>'+pct(s.delta,s.sale)+'</td>';
 const moneyCols=['Venta BIDCOM','Costo Andreani','Diferencia','Margen'];
@@ -2809,9 +2809,9 @@ const byMode={cp:'Código postal',day:'Ingreso',weight:'Peso del envío'};
 function draw(){
  const bad=!start.value||!end.value||!start.validity.valid||!end.validity.valid||start.value>end.value;
  const q=query.value.trim().toUpperCase();
- selected=bad?[]:rows.filter(r=>r.date>=start.value&&r.date<=end.value&&(!cp.value||r.cp===cp.value)&&(!weight.value||r.band===+weight.value)&&(!q||r.code?.includes(q)||r.guide?.includes(q)));
+ selected=bad?[]:rows.filter(r=>r.date>=start.value&&r.date<=end.value&&(!cp.value||r.cp===cp.value)&&(!weight.value||r.band===+weight.value)&&(!q||r.code.includes(q)));
  const order={row:(a,b)=>a.row-b.row,cost:(a,b)=>b.cost-a.cost,kg:(a,b)=>b.kg-a.kg,margin:(a,b)=>a.delta-b.delta,date:(a,b)=>a.date.localeCompare(b.date)};
- selected.sort((a,b)=>order[sort.value](a,b)||a.row-b.row);
+ selected.sort((a,b)=>order[sort.value](a,b)||a.code.localeCompare(b.code));
  const s=stats(selected), box=byId('andTotals');
  csv.disabled=byId('andBreak').hidden=byId('andDetails').hidden=!s.n;
  if(!s.n){box.innerHTML='<div class="andSummary">'+(bad?'Elegí fechas entre el 01/10 y el 18/12 de 2026, en orden.':'Sin envíos de BIDCOM para estos filtros. Los ingresos por Andreani se concentran del 22 al 30 de octubre.')+'</div>';return}
@@ -2826,11 +2826,11 @@ function draw(){
  const cols=g=>'<td>'+g.n+'</td><td>'+kgText(g.kg/g.n)+'</td>'+amountCols(g)+'<td>'+cash(g.cost/g.n)+'</td>';
  byId('andGroup').innerHTML=heads([byMode[mode],'Envíos','Kg prom.',...moneyCols,'Costo / envío'])+'<tbody>'+gs.map(g=>'<tr><td><span class="andDest">'+txt(g.label)+'</span><span class="andTrack"><i style="width:'+100*g.cost/max+'%"></i></span></td>'+cols(g)+'</tr>').join('')+'</tbody><tfoot><tr><td>Total</td>'+cols(s)+'</tr></tfoot>';
  byId('andNote').textContent='Córdoba · '+countCp+(countCp===1?' código postal':' códigos postales')+' · La fila permite ubicar cada envío en el Excel de Andreani.';
- byId('andRows').innerHTML=heads(['Fila Excel',...(ids?['Envío','Guía Andreani']:[]), 'Ingreso','CP','Localidad de referencia','Kg',...moneyCols])+'<tbody>'+selected.map(r=>'<tr><td>'+r.row+'</td>'+(ids?'<td>'+txt(r.code)+'</td><td>'+txt(r.guide)+'</td>':'')+'<td>'+formatDate(r.date)+'</td><td>'+txt(r.cp)+'</td><td>'+txt(r.loc)+'</td><td>'+kgText(r.kg)+'</td>'+amountCols(r)+'</tr>').join('')+'</tbody><tfoot><tr><td colspan="'+(ids?6:4)+'">Total de '+s.n+(s.n===1?' envío':' envíos')+'</td><td>'+kgText(s.kg)+'</td>'+amountCols(s)+'</tr></tfoot>';
+ byId('andRows').innerHTML=heads(['N.º de envío','Ingreso a depósito','Fila Excel','CP','Localidad de referencia','Kg',...moneyCols])+'<tbody>'+selected.map(r=>'<tr><td><b>'+txt(r.code)+'</b></td><td>'+formatDate(r.date)+'</td><td>'+r.row+'</td><td>'+txt(r.cp)+'</td><td>'+txt(r.loc)+'</td><td>'+kgText(r.kg)+'</td>'+amountCols(r)+'</tr>').join('')+'</tbody><tfoot><tr><td colspan="5">Total de '+s.n+(s.n===1?' envío':' envíos')+'</td><td>'+kgText(s.kg)+'</td>'+amountCols(s)+'</tr></tfoot>';
 }
 csv.onclick=()=>{
  const dec=v=>v.toFixed(2).replace('.',',');
- const list=[['Fila Excel',...(ids?['Código','Guía Andreani']:[]),'Ingreso a depósito','Provincia','Código postal','Localidad de referencia','Kg','Venta BIDCOM ARS','Costo Andreani ARS','Diferencia ARS','Margen sobre venta'],...selected.map(r=>[r.row,...(ids?[r.code,r.guide]:[]),formatDate(r.date),'Córdoba',r.cp,r.loc,dec(r.kg),dec(r.sale/100),dec(r.cost/100),dec(r.delta/100),r.sale?dec(100*r.delta/r.sale)+'%':''])];
+ const list=[['Número de envío','Ingreso a depósito','Fila Excel','Provincia','Código postal','Localidad de referencia','Kg','Venta BIDCOM ARS','Costo Andreani ARS','Diferencia ARS','Margen sobre venta'],...selected.map(r=>[r.code,formatDate(r.date),r.row,'Córdoba',r.cp,r.loc,dec(r.kg),dec(r.sale/100),dec(r.cost/100),dec(r.delta/100),r.sale?dec(100*r.delta/r.sale)+'%':''])];
  const raw=list.map(a=>a.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(';')).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff',raw],{type:'text/csv;charset=utf-8'}));a.download='BIDCOM-Andreani-'+start.value+'-al-'+end.value+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)
 };
