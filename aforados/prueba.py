@@ -128,9 +128,51 @@ def main():
     rpc('control',control)
     print("Control por código finalizado")
 
+def control_18_dic():
+    """Verificación puntual de solo lectura. Registrar únicamente totales."""
+    from retarifados.cierre import buscar
+    api=Actividad()
+    fecha=datetime(2026,12,18)
+    ctrl=Counter()
+    acciones=[]
+    for h in range(24):
+        t=fecha+timedelta(hours=h)
+        for rows in ventanas(api,t,t+timedelta(hours=1),ctrl):
+            for r in rows:
+                dt=datetime.fromisoformat(r["creation_date"].replace("Z","+00:00"))
+                if not dt.tzinfo:
+                    raise ValueError("Fecha sin zona")
+                dt=dt.astimezone(timezone.utc).replace(tzinfo=None)
+                if not t<=dt<t+timedelta(hours=1):
+                    continue
+                ctrl["filas"]+=1
+                tipo=TIPOS.get(norm(r.get("description")))
+                if not tipo:
+                    continue
+                f=r.get('fields') or {}
+                if isinstance(f,str):
+                    f=json.loads(f)
+                code=texto(f.get('code')) or texto(r.get('code'))
+                cliente=norm(texto(f.get('cliente')) or texto(r.get('cliente')))
+                if not code:
+                    raise ValueError("Falta código")
+                acciones.append((code,tipo,cliente))
+    if not ctrl["filas"] or not acciones:
+        raise ValueError("No hay actividad de referencia")
+    envios=buscar(133,[1256,1255],{x[0] for x in acciones})
+    ids={str(c).strip():int(i) for c,i in envios}
+    if len(ids)!=len(envios):
+        raise ValueError("Duplicados")
+    for c,t,u in acciones:
+        ctrl[t]+=1
+        if ids[c]==8150 or u in ("bidcom","bidcom srl"):
+            ctrl["cliente_"+t]+=1
+    print("Control 18/12 completo: consultas=%d registros=%d aforos=%d retarifaciones=%d cliente_aforos=%d cliente_retarifaciones=%d" %
+          tuple(ctrl[k] for k in ("consultas","filas","A","R","cliente_A","cliente_R")))
+
 if __name__ == "__main__":
     try:
-        main()
+        control_18_dic()
     except HTTPError as exc:
         servicio = "Supabase" if exc.geturl().startswith(SUPABASE) else "Activity"
         sys.exit(f"{servicio}: HTTP {exc.code}")
