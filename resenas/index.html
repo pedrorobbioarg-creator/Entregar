@@ -92,7 +92,7 @@ return new Date(Date.UTC(2026,11,22-n*(x.age.includes('semana')?7:1))).getUTCMon
 }
 function yearOf(x){if(x.first)return 7;return x.age.includes('año')?parseInt(x.age,10):0}
 function buck(x,scale){return scale==='m'?monthOf(x):yearOf(x)}
-function inPeriod(x,p){if(p==='post')return !!x.first;if(p==='new')return x.first===fresh;if(p==='edited')return x.updated===fresh;if(p==='dated')return monthOf(x)>=0;return p==='all'||(p==='old'?!x.first&&yearOf(x)>0:/^[my]/.test(p)?buck(x,p[0])===+p:data.indexOf(x)<+p)}
+function inPeriod(x,p){if(p==='post')return !!x.first;if(p==='new')return x.first===fresh;if(p==='edited')return x.updated===fresh;if(p==='dated')return monthOf(x)>=0;return p==='all'||(p==='old'?!x.first&&yearOf(x)>0:/^[my]/.test(p)?buck(x,p[0])===Number(p.slice(1)):data.indexOf(x)<+p)}
 function bucketName(scale,j){return scale==='m'?months[j%12]+' '+yr(j)+(j<=11?' (estimado)':' (detección)'):(j===7?'Altas posteriores':j===0?'Menos de un año en la base':j===1?'Hace 1 año al inicio':'Hace '+j+' años al inicio')}
 function groupData(scale){return Array.from({length:scale==='m'?endMonth+1:(stats.length>1?8:7)},(_,i)=>{
 let j=scale==='m'?i:i===7?7:6-i,part=data.filter(x=>buck(x,scale)===j),n=part.length,neg=count(part,x=>x.s<=2);
