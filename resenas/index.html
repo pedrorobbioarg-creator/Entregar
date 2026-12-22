@@ -7,7 +7,7 @@
 <div id="notice" role="status"></div><p class="sub" id="firstNote">El primer corte establece la base. Las altas se cuentan en el control en que se detectan. Las ediciones conservan la fecha inicial.</p>
 <div class="wrap" style="max-height:310px"><table style="min-width:795px;font-variant-numeric:tabular-nums"><thead><tr><th>Control</th><th>Total</th><th>Negativas</th><th>% neg.</th><th>Promedio</th><th>Nuevas</th><th>Neg. nuevas</th><th>Ediciones</th><th>Bajas</th></tr></thead><tbody id="runsbody"></tbody></table></div>
 <div id="newctrl" style="margin-top:12px"><button class="primary" id="newonly">Ver nuevas del último control</button> <button id="edonly">Ver ediciones del último control</button></div></section>
-<section id="trend"><div class="head"><h2 id="ttitle">Reseñas por mes estimado</h2><div class="tbuttons"><select id="scale" aria-label="Agrupación temporal"><option value="m">Por mes</option><option value="y">Histórico y altas</option></select><button id="trendcsv">Exportar gráfico en CSV</button></div></div>
+<section id="trend"><div class="head"><h2 id="ttitle">Evolución mensual de reseñas (últimos 12 meses)</h2><div class="tbuttons"><select id="scale" aria-label="Agrupación temporal"><option value="m">Por mes</option><option value="y">Histórico y altas</option></select><button id="trendcsv">Exportar gráfico en CSV</button></div></div>
 <p id="trendtot"></p><div class="tlegend"><span>Negativas (1 y 2 estrellas)</span><span>Otras (3 a 5 estrellas)</span><strong>El número sobre cada barra es el total.</strong></div>
 <div class="trend-scroll" id="twrap"><div id="trendbars" class="trendgrid"></div></div>
 <p id="timeinfo" class="sub trendnote"></p><div class="head"><span class="sub" id="tsel" aria-live="polite">Seleccioná una barra para ver las reseñas del período.</span><div class="tbuttons"><button id="tclear" disabled>Quitar selección</button><button id="tlow" class="primary">Ver negativas</button></div></div></section>
@@ -101,7 +101,7 @@ let groups=[];
 function drawTime(){
 const scale=val('scale'),m=scale==='m',p=val('period');groups=groupData(scale);
 const nn=groups.reduce((s,x)=>s+x.n,0),bad=groups.reduce((s,x)=>s+x.neg,0),step=Math.max(1,Math.ceil(Math.max(...groups.map(g=>g.n))/4));
-el('ttitle').textContent=m?'Reseñas por mes':'Histórico inicial y nuevas valoraciones';
+el('ttitle').textContent=m?'Evolución mensual de reseñas (últimos '+groups.length+' meses)':'Histórico inicial y nuevas valoraciones';
 el('trendtot').textContent=nn+' valoraciones  ·  '+bad+' negativas  ('+pct(bad,nn)+')';
 el('timeinfo').textContent=m?'* Mes en curso hasta el '+fmt(fresh)+'. Para la base inicial, el mes se estima según la antigüedad visible al 22/12/2026. Las nuevas se asignan al mes de primera detección. Las ediciones conservan el mes y actualizan la calificación. Las reseñas con antigüedad inicial de un año o más se ven en Histórico y altas.':'Antigüedad de la base al 22/12/2026 y altas posteriores. Se incluyen solo los registros vigentes. Los cortes de la tabla superior conservan los valores históricos.';
 const grid=el('trendbars');grid.style.setProperty('--n',groups.length);
