@@ -263,7 +263,7 @@ def completar_usuarios(api):
     # Sólo consulta Activity; no vuelve a calcular precios ni ingresos históricos.
     # Priorizar las fechas recientes. En corridas automáticas el cierre se publica primero.
     pendientes = rpc("estado").get("usuarios_pendientes", [])
-    limite = 60 if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" else 10
+    limite = 60 if os.environ.get("GITHUB_EVENT_NAME") in ("workflow_dispatch", "push") else 10
     for dia in pendientes[:limite]:
         eventos = movimientos(api, date.fromisoformat(dia))
         if not any(r[6] for r in eventos):
@@ -284,7 +284,7 @@ def main():
         raise ValueError("Primero debe importarse el histórico")
     # Los controles posteriores omiten las consultas si el tablero ya está al día.
     # La ejecución manual y los reintentos explícitos permiten recalcular el corte.
-    if (os.environ.get("GITHUB_EVENT_NAME") == "schedule"
+    if (os.environ.get("GITHUB_EVENT_NAME") in ("schedule", "push")
             and os.environ.get("GITHUB_RUN_ATTEMPT", "1") == "1"
             and estado["hasta"] == ayer.isoformat() and ya_publicado(ayer)):
         print("Cierre ya publicado:", ayer, flush=True)

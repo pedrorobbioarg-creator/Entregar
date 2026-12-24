@@ -6,6 +6,12 @@ on:
     # Controles a las 04:37 y 06:37 de Argentina. Solo se procesa si falta el cierre.
     - cron: '37 7,9 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - retarifados/cierre.py
+      - retarifados/usuarios.sql
+      - .github/workflows/retarifados.yml
 permissions:
   contents: read
 concurrency:
