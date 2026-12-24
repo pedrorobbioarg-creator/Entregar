@@ -193,6 +193,20 @@ begin
  from origen o join destino d using(codigo,minuto,p0,p1,k0,k1,n)
  where e.dia=p_dia and e.usuario is null and
  (e.codigo,date_trunc('minute',e.hora_argentina),e.precio_anterior_centavos,e.precio_nuevo_centavos,e.kg_anterior_x10000,e.kg_nuevo_x10000)=(o.codigo,o.minuto,o.p0,o.p1,o.k0,o.k1);
+ -- Si la exportación manual alteró hora o cifras, el cruce conserva la atribución
+ -- sólo cuando todos los movimientos de un mismo código y día tienen un solo actor
+ -- y la cantidad de registros del origen coincide exactamente con la ya guardada.
+ with origen as (
+   select r->>1 codigo,min(nullif(btrim(r->>6),'')) usuario,count(*) n
+   from jsonb_array_elements(p_eventos) r group by 1
+   having count(distinct nullif(btrim(r->>6),''))=1 and count(nullif(btrim(r->>6),''))=count(*)
+ ), destino as (
+   select codigo,count(*) n from retarifados.eventos where dia=p_dia group by codigo
+ )
+ update retarifados.eventos e set usuario=o.usuario
+ from origen o join destino d using(codigo,n)
+ where e.dia=p_dia and e.usuario is null and e.codigo=o.codigo
+ and not exists(select 1 from retarifados.eventos v where v.dia=p_dia and v.codigo=e.codigo and v.usuario is not null and v.usuario<>o.usuario);
  select count(*),count(usuario) into total,conocidos from retarifados.eventos where dia=p_dia;
  if total>0 and conocidos=0 and not exists(select 1 from jsonb_array_elements(p_eventos) r where nullif(btrim(r->>6),'') is not null) then
    raise exception 'El log no devolvió usuarios para el día';

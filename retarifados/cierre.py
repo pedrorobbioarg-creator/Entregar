@@ -133,7 +133,7 @@ def usuario_evento(r):
     return None
 
 
-def movimientos(api, dia):
+def movimientos(api, dia, solo_usuarios=False):
     # Los filtros del servicio no tienen offset. Esta ventana cubre tanto UTC como
     # Argentina. La fecha ISO del evento determina a qué día pertenece cada ajuste.
     inicio = datetime.combine(dia, time.min, AR)
@@ -162,15 +162,26 @@ def movimientos(api, dia):
             f = r["fields"]
             if not f.get("code") or not str(f["code"]).strip():
                 raise ValueError("Movimiento sin código")
-            p0 = unidades(f["price_anterior"], 100)
-            p1 = unidades(f.get("price_nuevo", f.get("price")), 100)
-            if f.get("diferencia_precio") is not None and unidades(f["diferencia_precio"],100) != p1-p0:
+            # La recuperación de actores no corrige ni vuelve a cargar las tarifas originales.
+            # Acepta un valor no comparable sólo para intentar el cruce inequívoco por código/día.
+            def valor(clave, alternativo, factor):
+                try:
+                    return unidades(f.get(clave, f.get(alternativo)), factor)
+                except (ArithmeticError, ValueError, TypeError):
+                    if not solo_usuarios:
+                        raise
+                    return None
+            p0 = valor("price_anterior", "price_anterior", 100)
+            p1 = valor("price_nuevo", "price", 100)
+            k0 = valor("kg_anterior", "kg_anterior", 10000)
+            k1 = valor("kg_nuevo", "kg", 10000)
+            if not solo_usuarios and f.get("diferencia_precio") is not None and unidades(f["diferencia_precio"],100) != p1-p0:
                 raise ValueError("Diferencia de precio inconsistente")
             usuario = usuario_evento(r)
             if usuario is None:
                 claves_sin_usuario.update(str(k) for k in r.keys() if re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]*", str(k)))
             filas.append([local.replace(tzinfo=None).isoformat(),str(f["code"]).strip(),p0,p1,
-                          unidades(f["kg_anterior"],10000),unidades(f.get("kg_nuevo",f.get("kg")),10000),usuario])
+                          k0,k1,usuario])
         anteriores = actuales
         cursor = siguiente
     if claves_sin_usuario:
@@ -265,10 +276,10 @@ def completar_usuarios(api):
     pendientes = rpc("estado").get("usuarios_pendientes", [])
     limite = 60 if os.environ.get("GITHUB_EVENT_NAME") in ("workflow_dispatch", "push") else 10
     for dia in pendientes[:limite]:
-        eventos = movimientos(api, date.fromisoformat(dia))
+        eventos = movimientos(api, date.fromisoformat(dia), solo_usuarios=True)
         if not any(r[6] for r in eventos):
             print(f"{dia}: no se recuperaron usuarios; quedan pendientes.", flush=True)
-            break
+            continue
         resultado = rpc("atribuir_usuarios", p_dia=dia, p_eventos=eventos)
         print(f"{dia}: usuarios identificados {resultado['identificados']}/{resultado['total']}", flush=True)
         # Publicar los avances para que no dependan del final de todo el histórico.
