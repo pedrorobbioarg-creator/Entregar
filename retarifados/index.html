@@ -215,6 +215,13 @@
   .export-label{margin-right:6px}
 }
 @media(max-width:360px){.export-label svg{display:none}}
+
+/* Usuario del log: mismo ancho de controles, sin desbordes móviles. */
+.filters{grid-template-columns:minmax(0,1.4fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)}
+.filters select{width:100%;min-width:0;max-width:100%;font:inherit;color:inherit;background:#fff}
+.user-info{font-size:12px;color:var(--muted,#53646b);line-height:1.45;margin:0 0 16px}
+@media(max-width:1000px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.filters{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -232,9 +239,11 @@
       <button id="client-trigger" class="field client-trigger" type="button" aria-expanded="false" aria-controls="client-box" aria-labelledby="client-label client-name"><span id="client-name">Todos los clientes</span><span aria-hidden="true">⌄</span></button>
       <div class="popover" id="client-box" hidden><input type="search" id="client-search" placeholder="Buscar cliente…" aria-label="Buscar cliente"><div class="options" id="clients"></div></div>
     </div>
+    <div><label for="usuario">Usuario</label><select class="field" id="usuario" aria-describedby="user-info"><option value="todos">Todos los usuarios</option></select></div>
     <div><label for="from">Desde</label><input class="field" id="from" type="date"></div>
     <div><label for="to">Hasta</label><input class="field" id="to" type="date"></div>
   </section>
+  <p id="user-info" class="user-info" role="status" hidden></p>
   <div class="section-head"><h2 id="summary-title">Acumulado desde octubre</h2><span id="c-period"></span></div>
   <section class="kpis" aria-labelledby="summary-title">
     <article class="kpi"><span class="klabel">Ingresos a depósito</span><strong id="k-income"></strong><small>Envíos ingresados</small></article>
@@ -320,7 +329,7 @@
     <p><b>Facturación general.</b> La facturación original suma la tarifa inicial de todos los envíos ingresados en el período. La ajustada suma a ese total las diferencias de precio de los ajustes realizados en el período, incluso sobre envíos que ingresaron antes. La variación se calcula sobre la facturación original.</p>
     <p><b>Octubre de 2026.</b> El archivo de octubre solo contiene ajustes del 28 al 31.</p>
     <p><b>Descargas.</b> Excel y CSV respetan los filtros. En Apertura diaria, Clientes descarga el día seleccionado. Importes y Kilos incluyen cada día del período.</p>
-    <p><b>Filtros.</b> El cliente y las fechas Desde y Hasta se aplican a las tarjetas, al acumulado por cliente, al detalle diario y al gráfico. Al abrir el tablero se muestra todo el período disponible.</p>
+    <p><b>Filtros.</b> Cliente, usuario del evento y fechas Desde y Hasta se combinan en todas las vistas y exportaciones. Al filtrar por usuario, los ingresos y la facturación original conservan la base total del cliente y período; los ajustes e impacto se limitan al usuario elegido. Un envío con ajustes de varios usuarios puede aparecer en más de uno, sin duplicarse en Todos. Los movimientos sin actor verificado se agrupan como Sin usuario registrado.</p>
   </div></details>
 </main>
 <footer class="shell"><span>EntregAR · Control de gestión</span><span>Importes en pesos argentinos (ARS)</span></footer>
@@ -345,17 +354,25 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
   function add(target, item) {
     for (const key of Object.keys(target)) target[key] += item[key];
   }
-  function report(data, client, mode, from, to) {
+  function actorKey(actor) { return actor === null ? "sin-usuario" : "u:"+actor; }
+  function report(data, client, mode, from, to, user="todos") {
     const cumulative=zero(), daily=[], totalsByClient=new Map();
     for (const day of Object.keys(data.dias).sort()) {
       if (day < from) continue;
       if (day > to) break;
       const total=zero();
       const byClient=[];
+      const selection = new Map((data.usuarios_dias?.[day] || [])
+        .filter(r=>actorKey(r[0])===user).map(r=>[String(r[1]),r]));
       for (const row of data.dias[day]) {
         const id=String(row[0]);
         if (client !== "todos" && id !== client) continue;
         const item=metrics(row,mode);
+        if(user!=="todos"){
+          const u=selection.get(id);
+          const [unique,moves,old,fresh,kgOld,kgNew]=u?u.slice(2):[0,0,0,0,0,0];
+          Object.assign(item,{unique,first:unique,moves,old,fresh,kgOld,kgNew,nuevaTotal:item.originalTotal+fresh-old});
+        }
         add(total,item);
         if (item.unique > 0) {
           byClient.push({id, count:item.unique, old:item.old, fresh:item.fresh});
@@ -371,7 +388,9 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
     }
     if (mode === "movimiento") {
       // Cada par interno al rango corresponde a una aparición diaria adicional del mismo envío.
-      for (const [cid, previous, current, count] of data.repeticiones) {
+      const repetitions=user==="todos" ? data.repeticiones :
+        (data.usuarios_repeticiones || []).filter(r=>actorKey(r[0])===user).map(r=>r.slice(1));
+      for (const [cid, previous, current, count] of repetitions) {
         if ((client === "todos" || String(cid) === client) && previous >= from && current <= to) {
           cumulative.unique -= count;
           const acc=totalsByClient.get(String(cid));
@@ -381,7 +400,7 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
     }
     return {cumulative,daily,byClient:[...totalsByClient.values()]};
   }
-  global.Retarifaciones={report};
+  global.Retarifaciones={report,actorKey};
 })(typeof module !== "undefined" ? module.exports : window);
 
 </script>
@@ -426,7 +445,33 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
   };
   const normal = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
   const clients = Object.entries(data.clientes).sort((a,b) => a[1].localeCompare(b[1],"es"));
-  const state = {client:"todos",measure:"by-client",selected:data.hasta,from:data.desde,to:data.hasta};
+  const state = {client:"todos",user:"todos",measure:"by-client",selected:data.hasta,from:data.desde,to:data.hasta};
+  const usersAvailable=Boolean(data.usuarios_dias);
+  const actorKey=window.Retarifaciones.actorKey;
+  const userLabels=new Map([["todos","Todos los usuarios"],["sin-usuario","Sin usuario registrado"]]);
+  const actors=new Set(Object.values(data.usuarios_dias || {}).flat().map(row=>row[0]));
+  for(const name of [...actors].filter(v=>v!==null).sort((a,b)=>a.localeCompare(b,"es"))){
+    const key=actorKey(name);userLabels.set(key,name);
+    const option=element("option",name);option.value=key;$("usuario").append(option);
+  }
+  if(actors.has(null)){
+    const option=element("option","Sin usuario registrado");option.value="sin-usuario";$("usuario").append(option);
+  }
+  $("usuario").disabled=!usersAvailable;
+  $("usuario").onchange=()=>{state.user=$("usuario").value;render();};
+  function userCoverage(){
+    if(!usersAvailable) return "El filtro de usuario necesita la información actualizada de Supabase.";
+    let total=0,known=0;
+    for(const [day,rows] of Object.entries(data.usuarios_dias)){
+      if(day<state.from || day>state.to)continue;
+      for(const row of rows){
+        if(state.client!=="todos" && String(row[1])!==state.client)continue;
+        total+=row[3];if(row[0]!==null)known+=row[3];
+      }
+    }
+    const coverage=total ? num.format(known)+" de "+num.format(total)+" movimientos con usuario identificado." : "Sin movimientos en este período.";
+    return coverage+(state.user!=="todos"?" Los ingresos y la facturación original corresponden al total del cliente y período; sólo los ajustes corresponden al usuario.":"");
+  }
   let daily = [];
   let trendMax = 4, focusLimit = 0, focusEnabled = true;
   for(const id of ["scale-focus","scale-linear"]) $(id).onclick=()=>{
@@ -486,11 +531,12 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
   });
   for (const id of ["by-client","money","weight"]) $(id).onclick=()=>{state.measure=id;drawTable();};
   function render() {
-    const report=window.Retarifaciones.report(data,state.client,"movimiento",state.from,state.to);
+    const report=window.Retarifaciones.report(data,state.client,"movimiento",state.from,state.to,state.user);
     daily=report.daily;
     if (state.selected<state.from) state.selected=state.from;
     if (state.selected>state.to) state.selected=state.to;
     const t=report.cumulative;
+    $("user-info").hidden=false;label("user-info",userCoverage());
     const period=state.from===state.to?full(state.from):full(state.from)+" al "+full(state.to);
     label("summary-title",state.from===data.desde?"Acumulado desde "+fmtDay(data.desde,{month:"long"}):"Total del período seleccionado");
     label("c-period",period);
@@ -643,8 +689,9 @@ window.DATOS={"dias":{"2026-10-01":[[1173,44,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2434780
     const client=state.client==="todos"?"Todos los clientes":data.clientes[state.client];
     const scope=table.from===table.to?full(table.from):full(table.from)+" al "+full(table.to);
     const tag=normal(client).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,60);
-    const file=["retarifados",table.slug,tag||"cliente",table.from,table.to!==table.from?table.to:""].filter(Boolean).join("-");
-    table.subtitle=scope+"   ·   "+client;
+    const actorTag=state.user==="todos"?"":normal(userLabels.get(state.user)).replace(/[^a-z0-9]+/g,"-").slice(0,60);
+    const file=["retarifados",table.slug,tag||"cliente",actorTag,table.from,table.to!==table.from?table.to:""].filter(Boolean).join("-");
+    table.subtitle=scope+"   ·   "+client+"   ·   "+userLabels.get(state.user);
     warning.hidden=true;
     for(const button of group.querySelectorAll("button")){
       const ext=button.dataset.format;

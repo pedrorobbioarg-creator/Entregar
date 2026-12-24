@@ -3,6 +3,7 @@ import json
 from collections import Counter
 from hashlib import sha256
 import os
+import re
 import sys
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
@@ -115,6 +116,23 @@ def unidades(valor, factor):
     return int(n)
 
 
+def usuario_evento(r):
+    # El actor se lee únicamente de los metadatos del evento, nunca de fields.cliente.
+    claves = ("usuario", "username", "user_name", "userName", "user_username",
+              "actor", "user", "created_by", "createdBy", "name_user")
+    for clave in claves:
+        valor = r.get(clave)
+        if isinstance(valor, dict):
+            valor = next((valor.get(k) for k in ("username", "user_name", "usuario", "name", "login")
+                          if isinstance(valor.get(k), str) and valor[k].strip()), None)
+        if isinstance(valor, str):
+            valor = valor.strip()
+            # No publicar emails, IDs numéricos, tokens ni otros datos de identidad.
+            if re.fullmatch(r"[À-ɏ\w.-]{1,80}", valor) and not valor.isdigit():
+                return valor
+    return None
+
+
 def movimientos(api, dia):
     # Los filtros del servicio no tienen offset. Esta ventana cubre tanto UTC como
     # Argentina. La fecha ISO del evento determina a qué día pertenece cada ajuste.
@@ -123,6 +141,7 @@ def movimientos(api, dia):
     cursor = inicio.replace(tzinfo=None)
     filas = []
     anteriores = Counter()
+    claves_sin_usuario = set()
     while cursor < fin:
         siguiente = min(cursor + timedelta(hours=4), fin)
         # Compartir el segundo de corte evita huecos con timestamps fraccionarios.
@@ -147,10 +166,16 @@ def movimientos(api, dia):
             p1 = unidades(f.get("price_nuevo", f.get("price")), 100)
             if f.get("diferencia_precio") is not None and unidades(f["diferencia_precio"],100) != p1-p0:
                 raise ValueError("Diferencia de precio inconsistente")
+            usuario = usuario_evento(r)
+            if usuario is None:
+                claves_sin_usuario.update(str(k) for k in r.keys() if re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]*", str(k)))
             filas.append([local.replace(tzinfo=None).isoformat(),str(f["code"]).strip(),p0,p1,
-                          unidades(f["kg_anterior"],10000),unidades(f.get("kg_nuevo",f.get("kg")),10000)])
+                          unidades(f["kg_anterior"],10000),unidades(f.get("kg_nuevo",f.get("kg")),10000),usuario])
         anteriores = actuales
         cursor = siguiente
+    if claves_sin_usuario:
+        print("Metadatos del log sin actor reconocido (sólo claves):",
+              ", ".join(sorted(claves_sin_usuario)), flush=True)
     return filas
 
 
@@ -234,6 +259,22 @@ def preparar(dia, eventos, pendientes):
             "total":total,"tarifas":tarifas_ingresadas(filtro, ingresos)}
 
 
+def completar_usuarios(api):
+    # Sólo consulta Activity; no vuelve a calcular precios ni ingresos históricos.
+    # Priorizar las fechas recientes. En corridas automáticas el cierre se publica primero.
+    pendientes = rpc("estado").get("usuarios_pendientes", [])
+    limite = 60 if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" else 10
+    for dia in pendientes[:limite]:
+        eventos = movimientos(api, date.fromisoformat(dia))
+        if not any(r[6] for r in eventos):
+            print(f"{dia}: no se recuperaron usuarios; quedan pendientes.", flush=True)
+            break
+        resultado = rpc("atribuir_usuarios", p_dia=dia, p_eventos=eventos)
+        print(f"{dia}: usuarios identificados {resultado['identificados']}/{resultado['total']}", flush=True)
+        # Publicar los avances para que no dependan del final de todo el histórico.
+        rpc("publicar")
+
+
 def main():
     for nombre in ("ACTIVITY_USER","ACTIVITY_PASS","METABASE_API_KEY","SUPABASE_SECRET_KEY"):
         secreto(nombre)
@@ -247,6 +288,7 @@ def main():
             and os.environ.get("GITHUB_RUN_ATTEMPT", "1") == "1"
             and estado["hasta"] == ayer.isoformat() and ya_publicado(ayer)):
         print("Cierre ya publicado:", ayer, flush=True)
+        completar_usuarios(Actividad())
         return
     # Reconciliar el último día previo para capturar reintentos diferidos y recuperar huecos.
     dia = min(date.fromisoformat(estado["hasta"]), ayer)
@@ -260,7 +302,8 @@ def main():
             estado = rpc("estado")
     if rpc("publicar") != ayer.isoformat():
         raise ValueError("El corte publicado difiere del cierre esperado")
-    print("Cierre publicado:", ayer)
+    print("Cierre publicado:", ayer, flush=True)
+    completar_usuarios(api)
 
 
 if __name__ == "__main__":
@@ -272,7 +315,7 @@ if __name__ == "__main__":
             ACTIVITY + "activity/filter": "Activity (consulta del log)",
             METABASE: "Metabase (consulta de datos)",
             **{SUPABASE + "retarifados_" + nombre: "Supabase (" + nombre + ")"
-               for nombre in ("estado", "cargar", "publicar")},
+               for nombre in ("estado", "cargar", "publicar", "atribuir_usuarios")},
         }
         operacion = operaciones.get(exc.geturl(), "servicio externo")
         contexto = ""
