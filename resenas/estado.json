@@ -13,5 +13,63 @@
     "altas": [],
     "cambios": [],
     "bajas": []
+  },
+  {
+    "fecha": "2026-12-29",
+    "total": 575,
+    "estrellas": [
+      269,
+      9,
+      23,
+      26,
+      248
+    ],
+    "promedio": 3,
+    "altas": [
+      {
+        "i": 573,
+        "s": 1,
+        "c": "vt",
+        "n": "Se registró una visita con destinatario ausente. La persona afirma que nadie pasó y que desconoce dónde está su pedido.",
+        "r": 0,
+        "bot": 0,
+        "q": 0,
+        "k": "026425"
+      },
+      {
+        "i": 574,
+        "s": 1,
+        "c": "v",
+        "n": "Recibió un correo que indicaba ausencia en el domicilio. Afirma que esperaba en la puerta a la hora informada y que nadie llegó.",
+        "r": 0,
+        "bot": 0,
+        "q": 0,
+        "k": "849555"
+      },
+      {
+        "i": 575,
+        "s": 1,
+        "c": "va",
+        "n": "Cuestiona la visita registrada y señala que no recibió respuesta a su consulta.",
+        "r": 0,
+        "bot": 0,
+        "q": 0,
+        "k": "894114"
+      },
+      {
+        "i": 576,
+        "s": 3,
+        "c": "tdca",
+        "n": "Valora la mayoría de las entregas. En dos ocasiones el seguimiento anunció entregas que no se concretaron ese día. Señala una franja horaria muy amplia y dificultades para obtener asistencia.",
+        "r": 0,
+        "bot": 0,
+        "q": 0,
+        "k": "377087"
+      }
+    ],
+    "cambios": [],
+    "bajas": [
+      1
+    ]
   }
 ]
